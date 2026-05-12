@@ -12,14 +12,20 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('participants', function (Blueprint $table) {
+            $table->uuid('conversation_id');
             $table
-                ->foreignUuid('conversation_id')
-                ->constrained('conversations')
+                ->foreign('conversation_id')
+                ->references('conversation_id')
+                ->on('conversations')
                 ->cascadeOnDelete();
+            
+            $table->uuid('user_id');
             $table
-                ->foreignUuid('user_id')
-                ->constrained('users')
+                ->foreign('user_id')
+                ->references('user_id')
+                ->on('users')
                 ->cascadeOnDelete();
+                
             $table
                 ->enum(
                     'role', ['admin', 'member']

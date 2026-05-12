@@ -13,17 +13,21 @@ return new class extends Migration
     {
         Schema::create('user_settings', function (Blueprint $table) {
             $table
-                ->foreignUuid('user_id')
-                ->constrained('users')
-                ->cascadeOnDelete()
+                ->uuid('user_id')
                 ->primary();
+            $table
+                ->foreign('user_id')
+                ->references('user_id')
+                ->on('users')
+                ->cascadeOnDelete();
+                
             $table->boolean('notifications_enabled');
             $table
                 ->enum(
                     'theme', ['light', 'dark', 'system']
                 )->default('system');
             $table
-                ->language(
+                ->enum(
                     'language', [
                         'en', 
                         'id',

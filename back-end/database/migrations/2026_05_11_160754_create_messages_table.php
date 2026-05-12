@@ -15,14 +15,21 @@ return new class extends Migration
             $table
                 ->uuid('message_id')
                 ->primary();
+            
+            $table->uuid('conversation_id');
             $table
-                ->foreignUuid('conversation_id')
-                ->constrained('conversations')
+                ->foreign('conversation_id')
+                ->references('conversation_id')
+                ->on('conversations')
                 ->cascadeOnDelete();
+            
+            $table->uuid('sender_id');
             $table
-                ->foreignUuid('sender_id')
-                ->constrained('users')
+                ->foreign('sender_id')
+                ->references('user_id')
+                ->on('users')
                 ->cascadeOnDelete();
+            
             $table->text('content');
             $table
                 ->enum(
