@@ -29,6 +29,10 @@ return new class extends Migration
             $table
                 ->enum('status', ['online', 'offline'])
                 ->default('online');
+
+            $table
+                ->enum('role', ['admin', 'user'])
+                ->default('user');
             
             // $table->rememberToken();
             $table->timestamps();

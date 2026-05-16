@@ -12,12 +12,20 @@ class UserController extends Controller
     /**
      * Display a listing of the users.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $user = User::with('setting')->with('messages')->with('participants')->get();
+        // Verifikasi Otorisasi (Role-Based Access Control):
+        // Memastikan hanya user berstatus 'admin' yang diizinkan melihat seluruh database user.
+        if ((string) $request->user()->role !== 'admin') {
+            return response()->json([
+                'message' => 'unauthorized to access this resource'
+            ], 403);
+        }
+
+        $users = User::with('setting')->with('messages')->with('participants')->get();
 
         return response()->json([
-            'user' => $user,
+            'user' => $users,
         ], 200);
     }
 
@@ -89,8 +97,16 @@ class UserController extends Controller
     /**
      * Display the specified user.
      */
-    public function show(string $user_id)
+    public function show(Request $request, string $user_id)
     {
+        // Verifikasi Otorisasi (Mencegah IDOR):
+        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
+        if ((string) $request->user()->user_id !== $user_id) {
+            return response()->json([
+                'message' => 'forbidden: user can only view their own account'
+            ], 403);
+        }
+
         $user = User::with('setting')->with('messages')->with('participants')->find($user_id);
         
         if (!$user) {
@@ -111,8 +127,10 @@ class UserController extends Controller
     {
         // Verifikasi Otorisasi (Mencegah IDOR):
         // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
-        if ($request->user()->user_id !== $user_id) {
-            return response()->json(['message' => 'Forbidden: You can only edit your own account'], 403);
+        if ((string) $request->user()->user_id !== $user_id) {
+            return response()->json([
+                'message' => 'forbidden: user can only edit their own account'
+            ], 403);
         }
 
         $user = User::find($user_id);
@@ -152,8 +170,10 @@ class UserController extends Controller
     {
         // Verifikasi Otorisasi (Mencegah IDOR):
         // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
-        if ($request->user()->user_id !== $user_id) {
-            return response()->json(['message' => 'Forbidden: You can only edit your own account'], 403);
+        if ((string) $request->user()->user_id !== $user_id) {
+            return response()->json([
+                'message' => 'forbidden: user can only edit their own account'
+            ], 403);
         }
 
         $user = User::find($user_id);
@@ -193,8 +213,10 @@ class UserController extends Controller
     {
         // Verifikasi Otorisasi (Mencegah IDOR):
         // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
-        if ($request->user()->user_id !== $user_id) {
-            return response()->json(['message' => 'Forbidden: You can only edit your own account'], 403);
+        if ((string) $request->user()->user_id !== $user_id) {
+            return response()->json([
+                'message' => 'forbidden: user can only edit their own account'
+            ], 403);
         }
 
         $user = User::find($user_id);
@@ -234,8 +256,10 @@ class UserController extends Controller
     {
         // Verifikasi Otorisasi (Mencegah IDOR):
         // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
-        if ($request->user()->user_id !== $user_id) {
-            return response()->json(['message' => 'Forbidden: You can only delete your own account'], 403);
+        if ((string) $request->user()->user_id !== $user_id) {
+            return response()->json([
+                'message' => 'forbidden: user can only delete their own account'
+            ], 403);
         }
 
         $user = User::find($user_id);

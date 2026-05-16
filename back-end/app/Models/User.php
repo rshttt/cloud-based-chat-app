@@ -22,7 +22,6 @@ use Laravel\Sanctum\HasApiTokens;
         'profile_picture_url',
         'last_seen',
         'status',
-
     ]
 )]
 #[Hidden(
