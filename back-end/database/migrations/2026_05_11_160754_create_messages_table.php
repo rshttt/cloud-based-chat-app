@@ -16,19 +16,16 @@ return new class extends Migration
                 ->uuid('message_id')
                 ->primary();
             
-            $table->uuid('conversation_id');
             $table
-                ->foreign('conversation_id')
-                ->references('conversation_id')
-                ->on('conversations')
+                ->foreignUuid('conversation_id')
+                ->constrained('conversations', 'conversation_id')
                 ->cascadeOnDelete();
             
-            $table->uuid('sender_id');
             $table
-                ->foreign('sender_id')
-                ->references('user_id')
-                ->on('users')
-                ->cascadeOnDelete();
+                ->foreignUuid('sender_id')
+                ->nullable()
+                ->constrained('users', 'user_id')
+                ->nullOnDelete();
             
             $table->text('content');
             $table

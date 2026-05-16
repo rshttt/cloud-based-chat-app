@@ -13,12 +13,9 @@ return new class extends Migration
     {
         Schema::create('user_settings', function (Blueprint $table) {
             $table
-                ->uuid('user_id')
-                ->primary();
-            $table
-                ->foreign('user_id')
-                ->references('user_id')
-                ->on('users')
+                ->foreignUuid('user_id')
+                ->primary()
+                ->constrained('users', 'user_id')
                 ->cascadeOnDelete();
                 
             $table

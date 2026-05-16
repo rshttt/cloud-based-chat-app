@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\UserSetting;
 
@@ -43,7 +44,7 @@ class UserController extends Controller
 
         if (!$user || !$userSetting) {
             return response()->json([
-                'message' => 'Failed to create user or user setting',
+                'message' => 'failed to create user or user setting',
             ], 400);
         }
 
@@ -108,24 +109,39 @@ class UserController extends Controller
      */
     public function updateEmail(Request $request, string $user_id)
     {
+        // Verifikasi Otorisasi (Mencegah IDOR):
+        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
+        if ($request->user()->user_id !== $user_id) {
+            return response()->json(['message' => 'Forbidden: You can only edit your own account'], 403);
+        }
+
         $user = User::find($user_id);
 
         if (!$user) {
             return response()->json([
-                'message' => 'User not found',
+                'message' => 'user not found',
             ], 404);
         }
 
         $validatedData = $request->validate([
-            'email' => 'bail|required|email|max:255|unique:users,email,'. $user_id.',user_id',
-            'password' => 'bail|required|string|min:8|confirmed',
+            'current_email' => 'bail|required|email|max:255',
+            'email' => 'bail|required|email|unique:users,email,'. $user_id.',user_id|max:255',
+            'password' => 'bail|required|string|min:8',
         ]);
 
-        // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
-        $user->update($validatedData);
+        if ($validatedData['current_email'] !== (string) $user->email || !Hash::check($validatedData['password'], (string) $user->password)) {
+            return response()->json([
+                'message' => 'current email or password incorrect'
+            ], 401);
+        }
+
+        $user->update([
+            'email' => $validatedData['email'],
+        ]);
 
         return response()->json([
             'user' => $user,
+            'message' => 'email updated successfully',
         ], 200);
     }
 
@@ -134,6 +150,12 @@ class UserController extends Controller
      */
     public function updatePassword(Request $request, string $user_id)
     {
+        // Verifikasi Otorisasi (Mencegah IDOR):
+        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
+        if ($request->user()->user_id !== $user_id) {
+            return response()->json(['message' => 'Forbidden: You can only edit your own account'], 403);
+        }
+
         $user = User::find($user_id);
 
         if (!$user) {
@@ -143,14 +165,24 @@ class UserController extends Controller
         }
 
         $validatedData = $request->validate([
+            'current_password' => 'bail|required|string|min:8',
             'password' => 'bail|required|string|min:8|confirmed',
         ]);
 
+        if (!Hash::check($validatedData['current_password'], (string) $user->password)) {
+            return response()->json([
+                'message' => 'current password incorrect'
+            ], 401);
+        }
+
         // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
-        $user->update($validatedData);
+        $user->update([
+            'password' => $validatedData['password']
+        ]);
 
         return response()->json([
             'user' => $user,
+            'message' => 'password updated successfully',
         ], 200);
     }
 
@@ -159,6 +191,12 @@ class UserController extends Controller
      */
     public function updateProfile(Request $request, string $user_id)
     {
+        // Verifikasi Otorisasi (Mencegah IDOR):
+        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
+        if ($request->user()->user_id !== $user_id) {
+            return response()->json(['message' => 'Forbidden: You can only edit your own account'], 403);
+        }
+
         $user = User::find($user_id);
 
         if (!$user) {
@@ -192,8 +230,14 @@ class UserController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy(string $user_id)
+    public function destroy(Request $request, string $user_id)
     {
+        // Verifikasi Otorisasi (Mencegah IDOR):
+        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
+        if ($request->user()->user_id !== $user_id) {
+            return response()->json(['message' => 'Forbidden: You can only delete your own account'], 403);
+        }
+
         $user = User::find($user_id);
 
         if(!$user) {
@@ -201,7 +245,18 @@ class UserController extends Controller
                 'message' => 'user not found',
             ], 404);
         }
+
+        $validatedData = $request->validate([
+            'password' => 'bail|required|string|min:8',
+        ]);
+
+        if (!Hash::check($validatedData['password'], (string) $user->password)) {
+            return response()->json([
+                'message' => 'password incorrect',
+            ], 401);
+        }
     
+        $user->tokens()->delete();
         $user->delete();
     
         return response()->json([
