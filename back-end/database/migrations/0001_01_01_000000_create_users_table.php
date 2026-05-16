@@ -20,16 +20,17 @@ return new class extends Migration
                 ->string('email')
                 ->unique();
             $table->string('password');
-            $table->string('profile_picture_url', 2048);
-            $table->rememberToken();
+            $table
+                ->string('profile_picture_url', 2048)
+                ->nullable();
             $table
                 ->timestamp('last_seen')
                 ->nullable();
             $table
-                ->enum(
-                    'status', ['online', 'offline']
-                )->default('online');
+                ->enum('status', ['online', 'offline'])
+                ->default('online');
             
+            // $table->rememberToken();
             $table->timestamps();
         });
 

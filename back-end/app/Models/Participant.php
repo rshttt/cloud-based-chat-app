@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Participant extends Model
 {
+    protected $primaryKey = null;
+    public $incrementing = false;
+
     protected function casts(): array
     {
         return [

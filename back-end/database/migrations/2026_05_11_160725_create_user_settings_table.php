@@ -21,7 +21,9 @@ return new class extends Migration
                 ->on('users')
                 ->cascadeOnDelete();
                 
-            $table->boolean('notifications_enabled');
+            $table
+                ->boolean('notifications_enabled')
+                ->default(true);
             $table
                 ->enum(
                     'theme', ['light', 'dark', 'system']

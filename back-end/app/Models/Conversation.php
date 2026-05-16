@@ -4,8 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 #[Fillable(
     [
@@ -16,14 +16,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Conversation extends Model
 {
-    public function participants(): BelongsToMany
+    use HasUuids;
+
+    protected $primaryKey = 'conversation_id';
+
+    public function participants(): HasMany
     {
-        return $this->belongsToMany(
-            User::class, 
-            'participants', 
-            'conversation_id', 
-            'user_id'
-        )->withTimestamps();
+        return $this->hasMany(Participant::class, 'conversation_id', 'conversation_id');
     }
 
     public function messages(): HasMany

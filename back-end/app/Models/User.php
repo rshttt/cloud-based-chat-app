@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(
     [
@@ -34,7 +35,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, HasUuids;
+
+    protected $primaryKey = 'user_id';
 
     /**
      * Get the attributes that should be cast.
@@ -50,18 +53,13 @@ class User extends Authenticatable
 
     public function setting(): HasOne
     {
-        return $this->hasOne(UserSettings::class);
+        return $this->hasOne(UserSetting::class);
     }
 
 
-    public function participants(): BelongsToMany
+    public function participants(): HasMany
     {
-        return $this->belongsToMany(
-            Conversation::class, 
-            'participants', 
-            'user_id', 
-            'conversation_id'
-        )->withTimestamps();
+        return $this->hasMany(Participant::class, 'user_id', 'user_id');
     }
 
     public function messages(): HasMany
