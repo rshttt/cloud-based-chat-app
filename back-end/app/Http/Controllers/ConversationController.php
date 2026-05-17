@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Conversation;
 use App\Models\Participant;
 use Illuminate\Validation\Rule;
-use App\ConversationType;
+use App\Conversation\ConversationType;
 
 class ConversationController extends Controller
 {
