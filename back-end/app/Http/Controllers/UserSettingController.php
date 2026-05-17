@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\UserSetting;
+use Illuminate\Validation\Rule;
+use App\UserSettingThemeType;
+use App\UserSettingLanguageType;
 
 class UserSettingController extends Controller
 {
@@ -35,10 +38,18 @@ class UserSettingController extends Controller
         // 'bail' berarti menghentikan validasi untuk field ini jika aturan pertama sudah gagal.
         // jika username kosong (required gagal), Laravel langsung stop dan tidak akan mengecek (string, max:255).
         $validatedData = $request->validate([
-            'user_id' => 'bail|required|string|max:255',
-            'notifications_enabled' => 'bail|required|boolean',
-            'theme' => 'bail|required|in:light,dark,system',
-            'language' => 'bail|required|in:en,id',
+            'user_id' => [
+                'bail', 'required', 'string', 'max:255'
+            ],
+            'notifications_enabled' => [
+                'bail', 'required', 'boolean'
+            ],
+            'theme' => [
+                'bail', 'required', Rule::enum(UserSettingThemeType::class),
+            ],
+            'language' => [
+                'bail', 'required', Rule::enum(UserSettingLanguageType::class),
+            ],
         ]);
 
         if ($request->user_id !== $request->user()->user_id) {
@@ -111,9 +122,15 @@ class UserSettingController extends Controller
         // 'sometimes' berarti menjalankan validasi HANYA jika field ini dikirim oleh frontend.
         // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
         $validatedData = $request->validate([
-            'notifications_enabled' => 'bail|sometimes|required|boolean',
-            'theme' => 'bail|sometimes|required|in:light,dark,system',
-            'language' => 'bail|sometimes|required|in:en,id',
+            'notifications_enabled' => [
+                'bail', 'sometimes', 'required', 'boolean'
+            ],
+            'theme' => [
+                'bail', 'sometimes', 'required', Rule::enum(UserSettingThemeType::class),
+            ],
+            'language' => [
+                'bail', 'sometimes', 'required', Rule::enum(UserSettingLanguageType::class),
+            ],
         ]);
 
         if (empty($validatedData)) {
@@ -152,8 +169,8 @@ class UserSettingController extends Controller
         }
 
         $userSetting->update([
-            'theme' => 'system',
-            'language' => 'en',
+            'theme' => UserSettingThemeType::default(),
+            'language' => UserSettingLanguageType::default(),
             'notifications_enabled' => true,
         ]);
     

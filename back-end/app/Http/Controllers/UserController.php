@@ -38,9 +38,15 @@ class UserController extends Controller
         // 'bail' berarti menghentikan validasi untuk field ini jika aturan pertama sudah gagal.
         // jika username kosong (required gagal), Laravel langsung stop dan tidak akan mengecek (string, max:255).
         $validatedData = $request->validate([
-            'username' => 'bail|required|string|max:255',
-            'email' => 'bail|required|email|unique:users,email|max:255',
-            'password' => 'bail|required|string|min:8|confirmed',
+            'username' => [
+                'bail', 'required', 'string', 'max:255'
+            ],
+            'email' => [
+                'bail', 'required', 'email', 'unique:users,email', 'max:255'
+            ],
+            'password' => [
+                'bail', 'required', 'string', 'min:8', 'confirmed'
+            ],
         ]);
 
         // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
@@ -72,8 +78,12 @@ class UserController extends Controller
     public function login(Request $request)
     {
         $validatedData = $request->validate([
-            'email' => 'bail|required|email|max:255',
-            'password' => 'bail|required|string|min:8',
+            'email' => [
+                'bail', 'required', 'email', 'max:255'
+            ],
+            'password' => [
+                'bail', 'required', 'string', 'min:8'
+            ],
         ]);
 
         $user = User::where('email', $validatedData['email'])->first();
@@ -142,9 +152,15 @@ class UserController extends Controller
         }
 
         $validatedData = $request->validate([
-            'current_email' => 'bail|required|email|max:255',
-            'email' => 'bail|required|email|unique:users,email,'. $user_id.',user_id|max:255',
-            'password' => 'bail|required|string|min:8',
+            'current_email' => [
+                'bail', 'required', 'email', 'max:255'
+            ],
+            'email' => [
+                'bail', 'required', 'email', 'unique:users,email,'.$user_id.',user_id', 'max:255'
+            ],
+            'password' => [
+                'bail', 'required', 'string', 'min:8'
+            ],
         ]);
 
         if ($validatedData['current_email'] !== (string) $user->email || !Hash::check($validatedData['password'], (string) $user->password)) {
@@ -185,8 +201,12 @@ class UserController extends Controller
         }
 
         $validatedData = $request->validate([
-            'current_password' => 'bail|required|string|min:8',
-            'password' => 'bail|required|string|min:8|confirmed',
+            'current_password' => [
+                'bail', 'required', 'string', 'min:8'
+            ],
+            'password' => [
+                'bail', 'required', 'string', 'min:8', 'confirmed'
+            ],
         ]);
 
         if (!Hash::check($validatedData['current_password'], (string) $user->password)) {
@@ -230,8 +250,12 @@ class UserController extends Controller
         // 'sometimes' berarti menjalankan validasi HANYA jika field ini dikirim oleh frontend.
         // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
         $validatedData = $request->validate([
-            'username' => 'bail|sometimes|required|string|max:255',
-            'profile_picture_url' => 'bail|sometimes|required|string|max:2048',
+            'username' => [
+                'bail', 'sometimes', 'required', 'string', 'max:255'
+            ],
+            'profile_picture_url' => [
+                'bail', 'sometimes', 'required', 'string', 'max:2048'
+            ],
         ]);
 
         if (empty($validatedData)) {

@@ -3,6 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\UserSettingLanguageType;
+use App\UserSettingThemeType;
 
 return new class extends Migration
 {
@@ -23,15 +25,12 @@ return new class extends Migration
                 ->default(true);
             $table
                 ->enum(
-                    'theme', ['light', 'dark', 'system']
-                )->default('system');
+                    'theme', UserSettingThemeType::values()
+                )->default(UserSettingThemeType::default());
             $table
                 ->enum(
-                    'language', [
-                        'en', 
-                        'id',
-                    ]
-                )->default('en');
+                    'language', UserSettingLanguageType::values()
+                )->default(UserSettingLanguageType::default());
                 
             $table->timestamps();
         });

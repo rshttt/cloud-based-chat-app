@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\MessageType;
 
 return new class extends Migration
 {
@@ -30,14 +31,8 @@ return new class extends Migration
             $table->text('content');
             $table
                 ->enum(
-                    'type', [
-                        'text',
-                        'file',
-                        'image',
-                        'audio',
-                        'video',
-                    ]
-                )->default('text');
+                    'type', MessageType::values()
+                )->default(MessageType::default());
             $table
                 ->boolean('is_read')
                 ->default(false);

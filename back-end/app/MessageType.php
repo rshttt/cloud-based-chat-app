@@ -1,0 +1,22 @@
+<?php
+
+namespace App;
+
+enum MessageType : string
+{
+    case Text = 'text';
+    case Image = 'image';
+    case Video = 'video';
+    case File = 'file';
+    case Audio = 'audio';
+
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
+    public static function default(): string
+    {
+        return self::Text->value;
+    }
+}

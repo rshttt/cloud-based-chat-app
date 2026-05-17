@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\ConversationType;
 
 return new class extends Migration
 {
@@ -17,8 +18,8 @@ return new class extends Migration
                 ->primary();
             $table
                 ->enum(
-                    'type', ['direct', 'group']
-                )->default('direct');
+                    'type', ConversationType::values()
+                )->default(ConversationType::default());
             $table
                 ->string('name')
                 ->nullable();

@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\ParticipantRoleType;
 
 return new class extends Migration
 {
@@ -24,8 +25,8 @@ return new class extends Migration
                 
             $table
                 ->enum(
-                    'role', ['admin', 'member']
-                )->default('member');
+                    'role', ParticipantRoleType::values()
+                )->default(ParticipantRoleType::default());
 
             $table->primary(['conversation_id', 'user_id']);
             

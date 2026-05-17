@@ -3,6 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use App\UserRoleType;
+use App\UserStatusType;
 
 return new class extends Migration
 {
@@ -27,12 +29,14 @@ return new class extends Migration
                 ->timestamp('last_seen')
                 ->nullable();
             $table
-                ->enum('status', ['online', 'offline'])
-                ->default('online');
+                ->enum(
+                    'status', UserStatusType::values()
+                )->default(UserStatusType::default());
 
             $table
-                ->enum('role', ['admin', 'user'])
-                ->default('user');
+                ->enum(
+                    'role', UserRoleType::values()
+                )->default(UserRoleType::default());
             
             // $table->rememberToken();
             $table->timestamps();
