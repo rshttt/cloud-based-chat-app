@@ -1,6 +1,6 @@
 <?php
 
-namespace App;
+namespace App\Enums\Participant;
 
 enum ParticipantRoleType: string
 {

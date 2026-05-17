@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\UserSetting;
 use Illuminate\Validation\Rule;
-use App\UserSetting\UserSettingThemeType;
-use App\UserSetting\UserSettingLanguageType;
+use App\Enums\UserSetting\UserSettingThemeType;
+use App\Enums\UserSetting\UserSettingLanguageType;
 
 class UserSettingController extends Controller
 {
