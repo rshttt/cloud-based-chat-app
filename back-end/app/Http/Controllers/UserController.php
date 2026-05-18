@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\UserSetting;
-use App\Http\Requests\User\UserRegisterRequest;
-use App\Http\Requests\User\UserLoginRequest;
-use App\Http\Requests\User\UserUpdateEmailRequest;
-use App\Http\Requests\User\UserUpdatePasswordRequest;
-use App\Http\Requests\User\UserUpdateProfileRequest;
-use App\Http\Requests\User\UserDestroyRequest;
+use App\Http\Requests\User\RegisterRequest;
+use App\Http\Requests\User\LoginRequest;
+use App\Http\Requests\User\UpdateEmailRequest;
+use App\Http\Requests\User\UpdatePasswordRequest;
+use App\Http\Requests\User\UpdateProfileRequest;
+use App\Http\Requests\User\DestroyRequest;
 use App\Http\Requests\PreventIDORRequest;
 use App\Http\Requests\AdminOnlyRequest;
 
@@ -35,7 +35,7 @@ class UserController extends Controller
     /**
      * Store a newly created user in storage.
      */
-    public function register(UserRegisterRequest $request)
+    public function register(RegisterRequest $request)
     {
         try {
             $validatedData = $request->validated();
@@ -66,7 +66,7 @@ class UserController extends Controller
     /**
      * Verify user credential and make user login.
      */
-    public function login(UserLoginRequest $request)
+    public function login(LoginRequest $request)
     {
         try {
             $validatedData = $request->validated();
@@ -112,7 +112,7 @@ class UserController extends Controller
     /**
      * Update email of the specified user in storage.
      */
-    public function updateEmail(UserUpdateEmailRequest $request, string $user_id)
+    public function updateEmail(UpdateEmailRequest $request, string $user_id)
     {
         try {
             $user = User::find($user_id);
@@ -127,9 +127,13 @@ class UserController extends Controller
                 return $this->errorResponse('current email or password incorrect', 401);
             }
     
-            $user->update([
+            $isUpdated = $user->update([
                 'email' => $validatedData['email'],
             ]);
+
+            if (!$isUpdated) {
+                return $this->errorResponse('failed to update email', 400);
+            }
     
             return $this->successResponse('email updated successfully', 200, [
                 'user' => $user,
@@ -142,7 +146,7 @@ class UserController extends Controller
     /**
      * Update password of the specified user in storage.
      */
-    public function updatePassword(UserUpdatePasswordRequest $request, string $user_id)
+    public function updatePassword(UpdatePasswordRequest $request, string $user_id)
     {
         try {
             $user = User::find($user_id);
@@ -158,9 +162,13 @@ class UserController extends Controller
             }
     
             // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
-            $user->update([
+            $isUpdated = $user->update([
                 'password' => $validatedData['password']
             ]);
+
+            if (!$isUpdated) {
+                return $this->errorResponse('failed to update password', 400);
+            }
     
             return $this->successResponse('password updated successfully', 200, [
                 'user' => $user,
@@ -173,7 +181,7 @@ class UserController extends Controller
     /**
      * Update profile of the specified user in storage.
      */
-    public function updateProfile(UserUpdateProfileRequest $request, string $user_id)
+    public function updateProfile(UpdateProfileRequest $request, string $user_id)
     {
         try {
             $user = User::find($user_id);
@@ -181,9 +189,7 @@ class UserController extends Controller
             if (!$user) {
                 return $this->errorResponse('user not found', 404);
             }
-    
-            // 'sometimes' berarti menjalankan validasi HANYA jika field ini dikirim oleh frontend.
-            // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
+            
             $validatedData = $request->validated();
     
             if (empty($validatedData)) {
@@ -191,7 +197,11 @@ class UserController extends Controller
             }
     
             // Update sekaligus secara otomatis
-            $user->update($validatedData);
+            $isUpdated = $user->update($validatedData);
+
+            if (!$isUpdated) {
+                return $this->errorResponse('failed to update profile', 400);
+            }
     
             return $this->successResponse('Profile updated successfully', 200, [
                 'user' => $user,
@@ -224,7 +234,7 @@ class UserController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy(UserDestroyRequest $request, string $user_id)
+    public function destroy(DestroyRequest $request, string $user_id)
     {
         try {
             $user = User::find($user_id);

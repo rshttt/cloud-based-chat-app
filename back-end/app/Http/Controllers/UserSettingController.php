@@ -7,176 +7,132 @@ use App\Models\UserSetting;
 use Illuminate\Validation\Rule;
 use App\Enums\UserSetting\UserSettingThemeType;
 use App\Enums\UserSetting\UserSettingLanguageType;
+use App\Http\Requests\AdminOnlyRequest;
+use App\Http\Requests\PreventIDORRequest;
+use App\Http\Requests\UserSetting\StoreRequest;
+use App\Http\Requests\UserSetting\UpdateRequest;
 
 class UserSettingController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(AdminOnlyRequest $request)
     {
-        // Verifikasi Otorisasi (Role-Based Access Control):
-        // Memastikan hanya user berstatus 'admin' yang diizinkan melihat seluruh database user setting.
-        if ((string) $request->user()->role !== 'admin') {
-            return response()->json([
-                'message' => 'unauthorized to access this resource'
-            ], 403);
+        try {
+            $userSettings = UserSetting::with('user')->get();
+    
+            return $this->successResponse('user setting retrieved successfully', 200, [
+                'user_setting' => $userSettings,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
         }
-
-        $userSettings = UserSetting::with('user')->get();
-
-        return response()->json([
-            'user_setting' => $userSettings,
-        ], 200);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        // 'bail' berarti menghentikan validasi untuk field ini jika aturan pertama sudah gagal.
-        // jika username kosong (required gagal), Laravel langsung stop dan tidak akan mengecek (string, max:255).
-        $validatedData = $request->validate([
-            'user_id' => [
-                'bail', 'required', 'string', 'max:255'
-            ],
-            'notifications_enabled' => [
-                'bail', 'required', 'boolean'
-            ],
-            'theme' => [
-                'bail', 'required', Rule::enum(UserSettingThemeType::class),
-            ],
-            'language' => [
-                'bail', 'required', Rule::enum(UserSettingLanguageType::class),
-            ],
-        ]);
-
-        if ($request->user_id !== $request->user()->user_id) {
-            return response()->json([
-                'message' => 'forbidden: user can only edit their own account'
-            ], 403);
+        try {
+            $validatedData = $request->validated();
+    
+            $userSetting = UserSetting::create($validatedData);
+    
+            if (!$userSetting) {
+                return $this->errorResponse('failed to create user setting', 400);
+            }
+    
+            return $this->successResponse('created user setting successfully', 201, [
+                'user_setting' => $userSetting,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
         }
-
-        $userSetting = UserSetting::create($validatedData);
-
-        if (!$userSetting) {
-            return response()->json([
-                'message' => 'failed to create user setting',
-            ], 400);
-        }
-
-        return response()->json([
-            'user_setting' => $userSetting,
-            'message' => 'created user setting successfully',
-        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Request $request, string $user_id)
+    public function show(PreventIDORRequest $request, string $user_id)
     {
-        // Verifikasi Otorisasi (Mencegah IDOR):
-        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
-        if ((string) $request->user()->user_id !== $user_id) {
-            return response()->json([
-                'message' => 'forbidden: user can only view their own account'
-            ], 403);
+        try {
+            $userSetting = UserSetting::with('user')->find($user_id);
+            
+            if (!$userSetting) {
+                return $this->errorResponse('user setting not found', 404);
+            }
+    
+            return $this->successResponse('user setting retrieved successfully', 200, [
+                'user_setting' => $userSetting,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
         }
-
-        $userSetting = UserSetting::with('user')->find($user_id);
-        
-        if (!$userSetting) {
-            return response()->json([
-                'message' => 'user setting not found',
-            ], 404);
-        }
-
-        return response()->json([
-            'user_setting' => $userSetting,
-        ], 200);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $user_id)
+    public function update(UpdateRequest $request, string $user_id)
     {
-        // Verifikasi Otorisasi (Mencegah IDOR):
-        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
-        if ((string) $request->user()->user_id !== $user_id) {
-            return response()->json([
-                'message' => 'forbidden: user can only edit their own account'
-            ], 403);
+        try {
+            $userSetting = UserSetting::find($user_id);
+    
+            if (!$userSetting) {
+                return $this->errorResponse('user setting not found', 404);
+            }
+    
+            // 'sometimes' berarti menjalankan validasi HANYA jika field ini dikirim oleh frontend.
+            // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
+            $validatedData = $request->validated();
+    
+            if (empty($validatedData)) {
+                return $this->errorResponse('no changes were sent', 422);
+            }
+    
+            $isUpdated = $userSetting->update($validatedData);
+
+            if (!$isUpdated) {
+                return $this->errorResponse('failed to update user setting', 400);
+            }
+    
+            return $this->successResponse('user setting updated successfully', 200, [
+                'user_setting' => $userSetting,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
         }
-
-        $userSetting = UserSetting::find($user_id);
-
-        if (!$userSetting) {
-            return response()->json([
-                'message' => 'user setting not found',
-            ], 404);
-        }
-
-        // 'sometimes' berarti menjalankan validasi HANYA jika field ini dikirim oleh frontend.
-        // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
-        $validatedData = $request->validate([
-            'notifications_enabled' => [
-                'bail', 'sometimes', 'required', 'boolean'
-            ],
-            'theme' => [
-                'bail', 'sometimes', 'required', Rule::enum(UserSettingThemeType::class),
-            ],
-            'language' => [
-                'bail', 'sometimes', 'required', Rule::enum(UserSettingLanguageType::class),
-            ],
-        ]);
-
-        if (empty($validatedData)) {
-            return response()->json([
-                'message' => 'no changes were sent',
-            ], 422);
-        }
-
-        $userSetting->update($validatedData);
-
-        return response()->json([
-            'user_setting' => $userSetting,
-            'message' => 'user setting updated successfully',
-        ], 200);
     }
 
     /**
      * Set the specified resource to default value.
      */
-    public function setDefault(Request $request, string $user_id)
+    public function setDefault(PreventIDORRequest $request, string $user_id)
     {
-        // Verifikasi Otorisasi (Mencegah IDOR):
-        // Memastikan ID asli si pemegang Token sama persis dengan ID target di URL agar suatu user tidak bisa mengotak-atik/meretas akun milik user lain.
-        if ((string) $request->user()->user_id !== $user_id) {
-            return response()->json([
-                'message' => 'forbidden: user can only edit their own account to default'
-            ], 403);
-        }
-
-        $userSetting = UserSetting::find($user_id);
-
-        if(!$userSetting) {
-            return response()->json([
-                'message' => 'user setting not found',
-            ], 404);
-        }
-
-        $userSetting->update([
-            'theme' => UserSettingThemeType::default(),
-            'language' => UserSettingLanguageType::default(),
-            'notifications_enabled' => true,
-        ]);
+        try {
+            $userSetting = UserSetting::find($user_id);
     
-        return response()->json([
-            'user_setting' => $userSetting,
-            'message' => 'user setting set to default successfully',
-        ], 200);
+            if(!$userSetting) {
+                return $this->errorResponse('user setting not found', 404);
+            }
+    
+            $isUpdated = $userSetting->update([
+                'theme' => UserSettingThemeType::default(),
+                'language' => UserSettingLanguageType::default(),
+                'notifications_enabled' => true,
+            ]);
+
+            if (!$isUpdated) {
+                return $this->errorResponse('failed to set user setting to default', 400);
+            }
+        
+            return $this->successResponse('user setting set to default successfully', 200, [
+                'user_setting' => $userSetting,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
 }

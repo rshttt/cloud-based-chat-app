@@ -6,7 +6,7 @@ use App\Http\Requests\PreventIDORRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rules\Password;
 
-class UserUpdatePasswordRequest extends PreventIDORRequest
+class UpdatePasswordRequest extends PreventIDORRequest
 {
     /**
      * Get the validation rules that apply to the request.

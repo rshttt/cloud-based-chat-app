@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\User;
 
-use App\Http\Requests\PreventIDORRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
+use App\Http\Requests\BaseRequest;
 
-class UserDestroyRequest extends PreventIDORRequest
+class LoginRequest extends BaseRequest
 {
     /**
      * Get the validation rules that apply to the request.
@@ -15,8 +15,11 @@ class UserDestroyRequest extends PreventIDORRequest
     public function rules(): array
     {
         return [
+            'email' => [
+                'bail', 'required', 'email', 'max:255'
+            ],
             'password' => [
-                'bail', 'required', 'string', 'min:8', 'confirmed'
+                'bail', 'required', 'string', 'min:8'
             ],
         ];
     }
@@ -24,10 +27,13 @@ class UserDestroyRequest extends PreventIDORRequest
     public function messages(): array
     {
         return [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Email tidak valid.',
+            'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
+
             'password.required' => 'Password wajib diisi.',
-            'password.string' => 'Password harus berupa string.',
             'password.min' => 'Password minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password salah.',
+            'password.string' => 'Password harus berupa string.',
         ];
     }
 }

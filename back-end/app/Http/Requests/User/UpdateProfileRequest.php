@@ -5,7 +5,7 @@ namespace App\Http\Requests\User;
 use App\Http\Requests\PreventIDORRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-class UserUpdateProfileRequest extends PreventIDORRequest
+class UpdateProfileRequest extends PreventIDORRequest
 {
     /**
      * Get the validation rules that apply to the request.
@@ -14,6 +14,8 @@ class UserUpdateProfileRequest extends PreventIDORRequest
      */
     public function rules(): array
     {
+        // 'sometimes' berarti menjalankan validasi HANYA jika field ini dikirim oleh frontend.
+        // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
         return [
             'username' => [
                 'bail', 'sometimes', 'required', 'string', 'max:255'
