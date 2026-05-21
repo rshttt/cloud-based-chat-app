@@ -55,10 +55,10 @@ class UserSettingController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(PreventIDORRequest $request, string $user_id)
+    public function show(PreventIDORRequest $request, string $userID)
     {
         try {
-            $userSetting = UserSetting::with('user')->find($user_id);
+            $userSetting = UserSetting::with('user')->find($userID);
             
             if (!$userSetting) {
                 return $this->errorResponse('user setting not found', 404);
@@ -75,10 +75,10 @@ class UserSettingController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateRequest $request, string $user_id)
+    public function update(UpdateRequest $request, string $userID)
     {
         try {
-            $userSetting = UserSetting::find($user_id);
+            $userSetting = UserSetting::find($userID);
     
             if (!$userSetting) {
                 return $this->errorResponse('user setting not found', 404);
@@ -109,10 +109,10 @@ class UserSettingController extends Controller
     /**
      * Set the specified resource to default value.
      */
-    public function setDefault(PreventIDORRequest $request, string $user_id)
+    public function setDefault(PreventIDORRequest $request, string $userID)
     {
         try {
-            $userSetting = UserSetting::find($user_id);
+            $userSetting = UserSetting::find($userID);
     
             if(!$userSetting) {
                 return $this->errorResponse('user setting not found', 404);

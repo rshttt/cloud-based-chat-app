@@ -4,90 +4,232 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Conversation;
-use App\Models\Participant;
-use Illuminate\Validation\Rule;
-use App\Conversation\ConversationType;
+use Illuminate\Support\Facades\DB;
+use App\Enums\Conversation\ConversationType;
+use App\Enums\Participant\ParticipantRoleType;
+use App\Http\Requests\AdminOnlyRequest;
+use App\Http\Requests\Conversation\StoreRequest;
+use App\Http\Requests\Conversation\UpdateRequest;
 
 class ConversationController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of ALL the conversation.
      */
-    public function index(Request $request)
+    public function index(AdminOnlyRequest $request)
     {
-        // Verifikasi Otorisasi (Role-Based Access Control):
-        // Memastikan hanya user berstatus 'admin' yang diizinkan melihat seluruh database user.
-        if ((string) $request->user()->role !== 'admin') {
-            return response()->json([
-                'message' => 'unauthorized to access this resource'
-            ], 403);
+        try {
+            $conversations = Conversation::with(['participants', 'messages'])->get();
+    
+            return $this->successResponse('conversations retrieved successfully', 200, [
+                'conversations' => $conversations
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
         }
+    }
 
-        $conversations = Conversation::with('participants')->with('messages')->get();
+    /**
+     * Display a listing of the conversation based on current logged in user.
+     */
+    public function indexAsUser(Request $request)
+    {
+        try {
+            $user = $request->user();
 
-        return response()->json([
-            'conversation' => $conversations,
-        ], 200);
+            $conversations = $user
+                ->conversations()
+                ->with(['participants', 'messages'])
+                ->get()
+                ->sortByDesc(fn($cnv) => $cnv->messages->max('created_at') ?? $cnv->created_at)
+                ->values();
+
+            if ($conversations->isEmpty()) {
+                return $this->successResponse('conversations not found', 200, [
+                    'conversations' => []
+                ]);
+            }
+    
+            return $this->successResponse('conversations retrieved successfully', 200, [
+                'conversations' => $conversations
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        // 'bail' berarti menghentikan validasi untuk field ini jika aturan pertama sudah gagal.
-        // jika username kosong (required gagal), Laravel langsung stop dan tidak akan mengecek (string, max:255).
-        $validatedData = $request->validate([
-            'type' => [
-                'bail', 'required', Rule::enum(ConversationType::class),
-            ],
-            'name' => [
-                'bail', 'nullable', 'string', 'max:255'
-            ],
-        ]);
+        try {
+            $validatedData = $request->validated();
+            
+            $conversationData = DB::transaction(function () use ($validatedData, $request) {
+                $user = $request->user();
+                $userID = $user->user_id;
 
-        // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
-        $conversation = Conversation::create($validatedData);
+                $bufferUserIDs = array_unique(
+                    array_column($validatedData['participants'], 'user_id')
+                );
 
-        $participant = Participant::create([
-            'conversation_id' => $conversation->conversation_id,
-            'user_id' => $request->user()->user_id,
-        ]);
+                $uniqueUserIDs = array_filter(
+                    $bufferUserIDs,
+                    fn($id) => (string) $id !== (string) $userID
+                );
 
-        if (!$conversation || !$participant) {
-            return response()->json([
-                'message' => 'failed to create conversation or participant',
-            ], 400);
+                if (count($uniqueUserIDs) < 1) {
+                    throw new \Exception('conversation must have at least 1 participant (excluding yourself).', 400);
+                }
+
+                if ((string) $validatedData['type'] === (string) ConversationType::Direct->value) {
+                    if (count($uniqueUserIDs) > 1) {
+                        throw new \Exception('conversation of type "' . ConversationType::Direct->value . '" can only be used for 1 participant.', 400);
+                    }
+
+                    $duplicateChecker = $user
+                        ->conversations()
+                        ->where('type', ConversationType::Direct->value)
+                        ->whereHas('participants', fn ($query) => $query->where('user_id', reset($uniqueUserIDs)))
+                        ->first();
+
+                    if ($duplicateChecker) {
+                        throw new \Exception('conversation already exists', 409);
+                    }
+                }
+
+                $conversation = Conversation::create([
+                    'name' => $validatedData['name'] ?? null,
+                    'type' => $validatedData['type'],
+                ]);
+                
+                $participantsData = [];
+                
+                $participantsData[] = [
+                    'user_id' => (string) $userID,
+                    'role' => (string) ParticipantRoleType::Admin->value,
+                ];
+                
+                foreach ($uniqueUserIDs as $id) {
+                    $participantsData[] = [
+                        'user_id' => (string) $id,
+                        'role' => (string) ParticipantRoleType::default(),
+                    ];
+                }
+    
+                $conversation->participants()->createMany($participantsData);
+                
+                return $conversation->load('participants');
+            });
+            
+            return $this->successResponse('conversation created successfully', 201, [
+                'conversation' => $conversationData,
+            ]);
+        } catch (\Exception $e) {
+            $code = (int) $e->getCode();
+            $validCode = (
+                $code >= 400 && $code <= 599
+            ) ? $code : 500;
+            
+            return $this->errorResponse($e->getMessage(), $validCode);
         }
-
-        return response()->json([
-            'conversation' => $conversation,
-            'participant' => $participant,
-            'message' => 'conversation created successfully',
-        ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $conversationID)
     {
-        //
+        try {
+            $user = $request->user();
+            
+            $conversation = $user
+                ->conversations()
+                ->with(['participants', 'messages'])
+                ->find($conversationID);
+            
+            if (!$conversation) {
+                return $this->errorResponse('conversation not found', 404);
+            }
+            
+            return $this->successResponse('conversation retrieved successfully', 200, [
+                'conversation' => $conversation,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateRequest $request, string $conversationID)
     {
-        //
+        try {
+            $validatedData = $request->validated();
+        
+            $user = $request->user();
+            
+            $conversation = $user
+                ->conversations()
+                ->withPivot('role')
+                ->find($conversationID);
+            
+            if (!$conversation) {
+                return $this->errorResponse('conversation not found', 404);
+            }
+
+            if ((string) $conversation->pivot->role !== (string) ParticipantRoleType::Admin->value) {
+                return $this->errorResponse('forbidden to update conversation', 403);
+            }
+
+            if ((string) $conversation->type === (string) ConversationType::Direct->value) {
+                return $this->errorResponse('cannot change name of direct conversation', 400);
+            }
+            
+            $updatedConversation = $conversation->update([
+                'name' => $validatedData['name']
+            ]);
+
+            if (!$updatedConversation) {
+                return $this->errorResponse('failed to update conversation', 500);
+            }
+            
+            return $this->successResponse('conversation updated successfully', 200, [
+                'conversation' => $conversation,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $conversationID)
     {
-        //
+        try {
+            $user = $request->user();
+            
+            $conversation = $user
+                ->conversations()
+                ->withPivot('role')
+                ->find($conversationID);
+            
+            if (!$conversation) {
+                return $this->errorResponse('conversation not found', 404);
+            }
+            
+            if ((string) $conversation->pivot->role !== (string) ParticipantRoleType::Admin->value) {
+                return $this->errorResponse('forbidden to delete conversation', 403);
+            }
+            
+            $conversation->delete();
+            
+            return $this->successResponse('conversation deleted successfully', 200);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
     }
 }

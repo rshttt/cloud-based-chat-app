@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserSettingController;
+use App\Http\Controllers\ConversationController;
 
 
 Route::post('/register', [UserController::class, 'register']);
@@ -22,6 +23,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/user-settings/{user_id}/create', [UserSettingController::class, 'store']);
     Route::put('/user-settings/{user_id}/update', [UserSettingController::class, 'update']);
     Route::put('/user-settings/{user_id}/set-default', [UserSettingController::class, 'setDefault']);
+
+    Route::get('/conversations/all', [ConversationController::class, 'index']);
+    Route::get('/conversations', [ConversationController::class, 'indexAsUser']);
+    Route::post('/conversations/create', [ConversationController::class, 'store']);
+    Route::get('/conversations/{conversation_id}', [ConversationController::class, 'show']);
+    Route::put('/conversations/{conversation_id}/update', [ConversationController::class, 'update']);
+    Route::delete('/conversations/{conversation_id}/delete', [ConversationController::class, 'destroy']);
 });
 
 // >middleware('auth:sanctum');

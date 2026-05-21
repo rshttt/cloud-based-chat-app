@@ -3,8 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use App\User\UserRoleType;
-use App\User\UserStatusType;
+use App\Enums\User\UserRoleType;
+use App\Enums\User\UserStatusType;
 
 return new class extends Migration
 {

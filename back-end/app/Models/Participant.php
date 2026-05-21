@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(
     [
+        'conversation_id',
+        'user_id',
         'role',
         'joined_at',
     ]

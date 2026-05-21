@@ -3,8 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use App\UserSetting\UserSettingLanguageType;
-use App\UserSetting\UserSettingThemeType;
+use App\Enums\UserSetting\UserSettingLanguageType;
+use App\Enums\UserSetting\UserSettingThemeType;
 
 return new class extends Migration
 {

@@ -22,7 +22,7 @@ class UserController extends Controller
     public function index(AdminOnlyRequest $request)
     {
         try {
-            $users = User::with('setting')->with('messages')->with('participants')->get();
+            $users = User::with(['setting', 'messages', 'participants'])->get();
     
             return $this->successResponse('users retrieved successfully', 200, [
                 'user' => $users,
@@ -92,10 +92,10 @@ class UserController extends Controller
     /**
      * Display the specified user.
      */
-    public function show(PreventIDORRequest $request, string $user_id)
+    public function show(PreventIDORRequest $request, string $userID)
     {
         try {
-            $user = User::with('setting')->with('messages')->with('participants')->find($user_id);
+            $user = User::with(['setting', 'messages', 'participants'])->find($userID);
             
             if (!$user) {
                 return $this->errorResponse('user not found', 404);
@@ -112,10 +112,10 @@ class UserController extends Controller
     /**
      * Update email of the specified user in storage.
      */
-    public function updateEmail(UpdateEmailRequest $request, string $user_id)
+    public function updateEmail(UpdateEmailRequest $request, string $userID)
     {
         try {
-            $user = User::find($user_id);
+            $user = User::find($userID);
     
             if (!$user) {
                 return $this->errorResponse('user not found', 404);
@@ -146,10 +146,10 @@ class UserController extends Controller
     /**
      * Update password of the specified user in storage.
      */
-    public function updatePassword(UpdatePasswordRequest $request, string $user_id)
+    public function updatePassword(UpdatePasswordRequest $request, string $userID)
     {
         try {
-            $user = User::find($user_id);
+            $user = User::find($userID);
     
             if (!$user) {
                 return $this->errorResponse('user not found', 404);
@@ -181,10 +181,10 @@ class UserController extends Controller
     /**
      * Update profile of the specified user in storage.
      */
-    public function updateProfile(UpdateProfileRequest $request, string $user_id)
+    public function updateProfile(UpdateProfileRequest $request, string $userID)
     {
         try {
-            $user = User::find($user_id);
+            $user = User::find($userID);
     
             if (!$user) {
                 return $this->errorResponse('user not found', 404);
@@ -214,10 +214,10 @@ class UserController extends Controller
     /**
      * Logout the specified user.
      */
-    public function logout(PreventIDORRequest $request, string $user_id)
+    public function logout(PreventIDORRequest $request, string $userID)
     {
         try {
-            $user = User::find($user_id);
+            $user = User::find($userID);
     
             if (!$user) {
                 return $this->errorResponse('user not found', 404);
@@ -234,10 +234,10 @@ class UserController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy(DestroyRequest $request, string $user_id)
+    public function destroy(DestroyRequest $request, string $userID)
     {
         try {
-            $user = User::find($user_id);
+            $user = User::find($userID);
     
             if(!$user) {
                 return $this->errorResponse('user not found', 404);
