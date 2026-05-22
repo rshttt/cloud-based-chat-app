@@ -1,35 +1,50 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserSettingController;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\ParticipantController;
 
 
 Route::post('/register', [UserController::class, 'register']);
 Route::post('/login', [UserController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
+    // User API routes
     Route::get('/users', [UserController::class, 'index']);
-    Route::get('/user/{user_id}', [UserController::class, 'show']);
-    Route::put('/user/{user_id}/update-email', [UserController::class, 'updateEmail']);
-    Route::put('/user/{user_id}/update-password', [UserController::class, 'updatePassword']);
-    Route::put('/user/{user_id}/update-profile', [UserController::class, 'updateProfile']);
+    Route::get('/user', [UserController::class, 'showSelf']);
+    Route::get('/user/{user_id}', [UserController::class, 'showAnother']);
+    Route::put('/user/update-email', [UserController::class, 'updateEmail']);
+    Route::put('/user/update-password', [UserController::class, 'updatePassword']);
+    Route::put('/user/update-profile', [UserController::class, 'updateProfile']);
     Route::delete('/user/{user_id}/delete', [UserController::class, 'destroy']);
+    Route::post('/logout', [UserController::class, 'logout']);
 
+    // User setting API routes
     Route::get('/user-settings', [UserSettingController::class, 'index']);
-    Route::get('/user-settings/{user_id}', [UserSettingController::class, 'show']);
-    Route::post('/user-settings/{user_id}/create', [UserSettingController::class, 'store']);
-    Route::put('/user-settings/{user_id}/update', [UserSettingController::class, 'update']);
-    Route::put('/user-settings/{user_id}/set-default', [UserSettingController::class, 'setDefault']);
+    Route::get('/user-setting', [UserSettingController::class, 'show']);
+    Route::post('/user-setting/create', [UserSettingController::class, 'store']);
+    Route::put('/user-setting/update', [UserSettingController::class, 'update']);
+    Route::put('/user-setting/set-default', [UserSettingController::class, 'setDefault']);
 
-    Route::get('/conversations/all', [ConversationController::class, 'index']);
-    Route::get('/conversations', [ConversationController::class, 'indexAsUser']);
-    Route::post('/conversations/create', [ConversationController::class, 'store']);
-    Route::get('/conversations/{conversation_id}', [ConversationController::class, 'show']);
-    Route::put('/conversations/{conversation_id}/update', [ConversationController::class, 'update']);
-    Route::delete('/conversations/{conversation_id}/delete', [ConversationController::class, 'destroy']);
+    // Conversation API routes
+    Route::get('/conversations', [ConversationController::class, 'index']);
+    Route::get('/conversation/user', [ConversationController::class, 'indexAsUser']);
+    Route::post('/conversation/create', [ConversationController::class, 'store']);
+    Route::get('/conversation/{conversation_id}', [ConversationController::class, 'show']);
+    Route::put('/conversation/{conversation_id}/update', [ConversationController::class, 'update']);
+    Route::delete('/conversation/{conversation_id}/delete', [ConversationController::class, 'destroy']);
+
+    // Participant API routes
+    Route::get('/participants', [ParticipantController::class, 'index']);
+    Route::get('/participant/{conversation_id}', [ParticipantController::class, 'indexByConversation']);
+    Route::get('/participant', [ParticipantController::class, 'indexByUser']);
+    Route::post('/participant/{conversation_id}/{user_id}/add-member', [ParticipantController::class, 'addMember']);
+    Route::get('/participant/{conversation_id}/{user_id}', [ParticipantController::class, 'show']);
+    Route::put('/participant/{conversation_id}/{user_id}/set-role', [ParticipantController::class, 'setUserRole']);
+    Route::delete('/participant/{conversation_id}/{user_id}/kick-admin', [ParticipantController::class, 'kickMember']);
+    Route::delete('/participant/{conversation_id}/{user_id}/leave', [ParticipantController::class, 'leave']);
 });
 
 // >middleware('auth:sanctum');

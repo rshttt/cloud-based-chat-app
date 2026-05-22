@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\User;
 
-use App\Http\Requests\PreventIDORRequest;
+use App\Http\Requests\BaseRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 
-class UpdateEmailRequest extends PreventIDORRequest
+class UpdateEmailRequest extends BaseRequest
 {
     /**
      * Get the validation rules that apply to the request.

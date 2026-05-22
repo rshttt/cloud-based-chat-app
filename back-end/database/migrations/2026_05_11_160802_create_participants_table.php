@@ -30,9 +30,7 @@ return new class extends Migration
 
             $table->primary(['conversation_id', 'user_id']);
             
-            $table
-                ->timestamp('joined_at')
-                ->nullable();
+            $table->timestamps();
         });
     }
 

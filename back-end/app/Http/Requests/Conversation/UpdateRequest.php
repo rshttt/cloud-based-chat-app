@@ -2,16 +2,11 @@
 
 namespace App\Http\Requests\Conversation;
 
+use App\Http\Requests\Participant\AdminRoleOnlyRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
-class UpdateRequest extends FormRequest
+class UpdateRequest extends AdminRoleOnlyRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Get the validation rules that apply to the request.
      *

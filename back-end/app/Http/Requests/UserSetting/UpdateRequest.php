@@ -2,13 +2,13 @@
 
 namespace App\Http\Requests\UserSetting;
 
-use App\Http\Requests\PreventIDORRequest;
+use App\Http\Requests\BaseRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
 use App\Enums\UserSetting\UserSettingThemeType;
 use App\Enums\UserSetting\UserSettingLanguageType;
 use Illuminate\Validation\Rule;
 
-class UpdateRequest extends PreventIDORRequest
+class UpdateRequest extends BaseRequest
 {
     /**
      * Get the validation rules that apply to the request.

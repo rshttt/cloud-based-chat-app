@@ -4,11 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\UserSetting;
-use Illuminate\Validation\Rule;
 use App\Enums\UserSetting\UserSettingThemeType;
 use App\Enums\UserSetting\UserSettingLanguageType;
 use App\Http\Requests\AdminOnlyRequest;
-use App\Http\Requests\PreventIDORRequest;
 use App\Http\Requests\UserSetting\StoreRequest;
 use App\Http\Requests\UserSetting\UpdateRequest;
 
@@ -40,10 +38,6 @@ class UserSettingController extends Controller
     
             $userSetting = UserSetting::create($validatedData);
     
-            if (!$userSetting) {
-                return $this->errorResponse('failed to create user setting', 400);
-            }
-    
             return $this->successResponse('created user setting successfully', 201, [
                 'user_setting' => $userSetting,
             ]);
@@ -55,14 +49,10 @@ class UserSettingController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(PreventIDORRequest $request, string $userID)
+    public function show(Request $request)
     {
         try {
-            $userSetting = UserSetting::with('user')->find($userID);
-            
-            if (!$userSetting) {
-                return $this->errorResponse('user setting not found', 404);
-            }
+            $userSetting = $request->user()->setting;
     
             return $this->successResponse('user setting retrieved successfully', 200, [
                 'user_setting' => $userSetting,
@@ -75,14 +65,10 @@ class UserSettingController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateRequest $request, string $userID)
+    public function update(UpdateRequest $request)
     {
         try {
-            $userSetting = UserSetting::find($userID);
-    
-            if (!$userSetting) {
-                return $this->errorResponse('user setting not found', 404);
-            }
+            $userSetting = $request->user()->setting;
     
             // 'sometimes' berarti menjalankan validasi HANYA jika field ini dikirim oleh frontend.
             // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
@@ -92,11 +78,7 @@ class UserSettingController extends Controller
                 return $this->errorResponse('no changes were sent', 422);
             }
     
-            $isUpdated = $userSetting->update($validatedData);
-
-            if (!$isUpdated) {
-                return $this->errorResponse('failed to update user setting', 400);
-            }
+            $userSetting->update($validatedData);
     
             return $this->successResponse('user setting updated successfully', 200, [
                 'user_setting' => $userSetting,
@@ -109,24 +91,16 @@ class UserSettingController extends Controller
     /**
      * Set the specified resource to default value.
      */
-    public function setDefault(PreventIDORRequest $request, string $userID)
+    public function setDefault(Request $request)
     {
         try {
-            $userSetting = UserSetting::find($userID);
+            $userSetting = $request->user()->setting;
     
-            if(!$userSetting) {
-                return $this->errorResponse('user setting not found', 404);
-            }
-    
-            $isUpdated = $userSetting->update([
+            $userSetting->update([
                 'theme' => UserSettingThemeType::default(),
                 'language' => UserSettingLanguageType::default(),
                 'notifications_enabled' => true,
             ]);
-
-            if (!$isUpdated) {
-                return $this->errorResponse('failed to set user setting to default', 400);
-            }
         
             return $this->successResponse('user setting set to default successfully', 200, [
                 'user_setting' => $userSetting,

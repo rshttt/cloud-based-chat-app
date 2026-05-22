@@ -4,16 +4,11 @@ namespace App\Http\Requests\Conversation;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use App\Enums\Conversation\ConversationType;
+use App\Http\Requests\BaseRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Foundation\Http\FormRequest;
 
-class StoreRequest extends FormRequest
+class StoreRequest extends BaseRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /**
      * Get the validation rules that apply to the request.
      *

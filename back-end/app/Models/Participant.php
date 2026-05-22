@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
         'conversation_id',
         'user_id',
         'role',
-        'joined_at',
     ]
 )]
 
@@ -19,13 +18,6 @@ class Participant extends Model
 {
     protected $primaryKey = null;
     public $incrementing = false;
-
-    protected function casts(): array
-    {
-        return [
-            'joined_at' => 'datetime',
-        ];
-    }
 
     public function user(): BelongsTo
     {

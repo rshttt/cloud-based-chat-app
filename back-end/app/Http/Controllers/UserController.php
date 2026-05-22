@@ -11,8 +11,8 @@ use App\Http\Requests\User\UpdateEmailRequest;
 use App\Http\Requests\User\UpdatePasswordRequest;
 use App\Http\Requests\User\UpdateProfileRequest;
 use App\Http\Requests\User\DestroyRequest;
-use App\Http\Requests\PreventIDORRequest;
 use App\Http\Requests\AdminOnlyRequest;
+use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
@@ -90,16 +90,12 @@ class UserController extends Controller
     }
 
     /**
-     * Display the specified user.
+     * Display the specified user (self).
      */
-    public function show(PreventIDORRequest $request, string $userID)
+    public function showSelf(Request $request)
     {
         try {
-            $user = User::with(['setting', 'messages', 'participants'])->find($userID);
-            
-            if (!$user) {
-                return $this->errorResponse('user not found', 404);
-            }
+            $user = $request->user()->load(['setting', 'messages', 'participants']);
     
             return $this->successResponse('user retrieved successfully', 200, [
                 'user' => $user,
@@ -110,30 +106,45 @@ class UserController extends Controller
     }
 
     /**
-     * Update email of the specified user in storage.
+     * Display another user
      */
-    public function updateEmail(UpdateEmailRequest $request, string $userID)
+    public function showAnother(string $user_id)
     {
         try {
-            $user = User::find($userID);
-    
+            $user = User::find($user_id);
+
             if (!$user) {
                 return $this->errorResponse('user not found', 404);
             }
-    
+
+            return $this->successResponse('user retrieved successfully', 200, [
+                'user' => $user,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Update email of the specified user in storage.
+     */
+    public function updateEmail(UpdateEmailRequest $request)
+    {
+        try {
             $validatedData = $request->validated();
+
+            $user = $request->user();
     
-            if ($validatedData['current_email'] !== (string) $user->email || !Hash::check($validatedData['password'], (string) $user->password)) {
+            if (
+                (string) $validatedData['current_email'] !== (string) $user->email
+                || !Hash::check((string) $validatedData['password'], (string) $user->password)
+            ) {
                 return $this->errorResponse('current email or password incorrect', 401);
             }
     
-            $isUpdated = $user->update([
+            $user->update([
                 'email' => $validatedData['email'],
             ]);
-
-            if (!$isUpdated) {
-                return $this->errorResponse('failed to update email', 400);
-            }
     
             return $this->successResponse('email updated successfully', 200, [
                 'user' => $user,
@@ -146,29 +157,21 @@ class UserController extends Controller
     /**
      * Update password of the specified user in storage.
      */
-    public function updatePassword(UpdatePasswordRequest $request, string $userID)
+    public function updatePassword(UpdatePasswordRequest $request)
     {
         try {
-            $user = User::find($userID);
-    
-            if (!$user) {
-                return $this->errorResponse('user not found', 404);
-            }
-    
             $validatedData = $request->validated();
+
+            $user = $request->user();
     
-            if (!Hash::check($validatedData['current_password'], (string) $user->password)) {
+            if (!Hash::check((string) $validatedData['current_password'], (string) $user->password)) {
                 return $this->errorResponse('current password incorrect', 401);
             }
     
             // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
-            $isUpdated = $user->update([
+            $user->update([
                 'password' => $validatedData['password']
             ]);
-
-            if (!$isUpdated) {
-                return $this->errorResponse('failed to update password', 400);
-            }
     
             return $this->successResponse('password updated successfully', 200, [
                 'user' => $user,
@@ -181,27 +184,19 @@ class UserController extends Controller
     /**
      * Update profile of the specified user in storage.
      */
-    public function updateProfile(UpdateProfileRequest $request, string $userID)
+    public function updateProfile(UpdateProfileRequest $request)
     {
         try {
-            $user = User::find($userID);
-    
-            if (!$user) {
-                return $this->errorResponse('user not found', 404);
-            }
-            
             $validatedData = $request->validated();
+
+            $user = $request->user();
     
             if (empty($validatedData)) {
                 return $this->errorResponse('no changes were made', 422);
             }
     
             // Update sekaligus secara otomatis
-            $isUpdated = $user->update($validatedData);
-
-            if (!$isUpdated) {
-                return $this->errorResponse('failed to update profile', 400);
-            }
+            $user->update($validatedData);
     
             return $this->successResponse('Profile updated successfully', 200, [
                 'user' => $user,
@@ -214,14 +209,10 @@ class UserController extends Controller
     /**
      * Logout the specified user.
      */
-    public function logout(PreventIDORRequest $request, string $userID)
+    public function logout(Request $request)
     {
         try {
-            $user = User::find($userID);
-    
-            if (!$user) {
-                return $this->errorResponse('user not found', 404);
-            }
+            $user = $request->user();
     
             $user->currentAccessToken()->delete();
     
@@ -234,18 +225,14 @@ class UserController extends Controller
     /**
      * Remove the specified user from storage.
      */
-    public function destroy(DestroyRequest $request, string $userID)
+    public function destroy(DestroyRequest $request)
     {
         try {
-            $user = User::find($userID);
-    
-            if(!$user) {
-                return $this->errorResponse('user not found', 404);
-            }
-    
             $validatedData = $request->validated();
+
+            $user = $request->user();
     
-            if (!Hash::check($validatedData['password'], (string) $user->password)) {
+            if (!Hash::check((string) $validatedData['password'], (string) $user->password)) {
                 return $this->errorResponse('password incorrect', 401);
             }
         

@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\DB;
 use App\Enums\Conversation\ConversationType;
 use App\Enums\Participant\ParticipantRoleType;
 use App\Http\Requests\AdminOnlyRequest;
+use App\Http\Requests\Conversation\PreventIDORRequest;
 use App\Http\Requests\Conversation\StoreRequest;
 use App\Http\Requests\Conversation\UpdateRequest;
+use App\Http\Requests\Participant\AdminRoleOnlyRequest;
+use App\Models\Participant;
 
 class ConversationController extends Controller
 {
@@ -20,7 +23,7 @@ class ConversationController extends Controller
     {
         try {
             $conversations = Conversation::with(['participants', 'messages'])->get();
-    
+
             return $this->successResponse('conversations retrieved successfully', 200, [
                 'conversations' => $conversations
             ]);
@@ -49,7 +52,7 @@ class ConversationController extends Controller
                     'conversations' => []
                 ]);
             }
-    
+
             return $this->successResponse('conversations retrieved successfully', 200, [
                 'conversations' => $conversations
             ]);
@@ -65,10 +68,11 @@ class ConversationController extends Controller
     {
         try {
             $validatedData = $request->validated();
-            
+
             $conversationData = DB::transaction(function () use ($validatedData, $request) {
                 $user = $request->user();
                 $userID = $user->user_id;
+                $userRole = ParticipantRoleType::Admin->value;
 
                 $bufferUserIDs = array_unique(
                     array_column($validatedData['participants'], 'user_id')
@@ -91,38 +95,40 @@ class ConversationController extends Controller
                     $duplicateChecker = $user
                         ->conversations()
                         ->where('type', ConversationType::Direct->value)
-                        ->whereHas('participants', fn ($query) => $query->where('user_id', reset($uniqueUserIDs)))
+                        ->whereHas('participants', fn($query) => $query->where('user_id', reset($uniqueUserIDs)))
                         ->first();
 
                     if ($duplicateChecker) {
                         throw new \Exception('conversation already exists', 409);
                     }
+
+                    $userRole = ParticipantRoleType::default();
                 }
 
                 $conversation = Conversation::create([
                     'name' => $validatedData['name'] ?? null,
                     'type' => $validatedData['type'],
                 ]);
-                
+
                 $participantsData = [];
-                
+
                 $participantsData[] = [
-                    'user_id' => (string) $userID,
-                    'role' => (string) ParticipantRoleType::Admin->value,
+                    'user_id' => $userID,
+                    'role' => $userRole,
                 ];
-                
+
                 foreach ($uniqueUserIDs as $id) {
                     $participantsData[] = [
-                        'user_id' => (string) $id,
-                        'role' => (string) ParticipantRoleType::default(),
+                        'user_id' => $id,
+                        'role' => ParticipantRoleType::default(),
                     ];
                 }
-    
+
                 $conversation->participants()->createMany($participantsData);
-                
+
                 return $conversation->load('participants');
             });
-            
+
             return $this->successResponse('conversation created successfully', 201, [
                 'conversation' => $conversationData,
             ]);
@@ -131,7 +137,7 @@ class ConversationController extends Controller
             $validCode = (
                 $code >= 400 && $code <= 599
             ) ? $code : 500;
-            
+
             return $this->errorResponse($e->getMessage(), $validCode);
         }
     }
@@ -139,20 +145,11 @@ class ConversationController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request, string $conversationID)
+    public function show(PreventIDORRequest $request, string $conversation_id)
     {
         try {
-            $user = $request->user();
-            
-            $conversation = $user
-                ->conversations()
-                ->with(['participants', 'messages'])
-                ->find($conversationID);
-            
-            if (!$conversation) {
-                return $this->errorResponse('conversation not found', 404);
-            }
-            
+            $conversation = $request->getConversation()->load(['participants', 'messages']);
+
             return $this->successResponse('conversation retrieved successfully', 200, [
                 'conversation' => $conversation,
             ]);
@@ -164,38 +161,21 @@ class ConversationController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateRequest $request, string $conversationID)
+    public function update(UpdateRequest $request, string $conversation_id)
     {
         try {
             $validatedData = $request->validated();
-        
-            $user = $request->user();
-            
-            $conversation = $user
-                ->conversations()
-                ->withPivot('role')
-                ->find($conversationID);
-            
-            if (!$conversation) {
-                return $this->errorResponse('conversation not found', 404);
-            }
 
-            if ((string) $conversation->pivot->role !== (string) ParticipantRoleType::Admin->value) {
-                return $this->errorResponse('forbidden to update conversation', 403);
-            }
+            $conversation = $request->getConversation();
 
             if ((string) $conversation->type === (string) ConversationType::Direct->value) {
                 return $this->errorResponse('cannot change name of direct conversation', 400);
             }
-            
-            $updatedConversation = $conversation->update([
+
+            $conversation->update([
                 'name' => $validatedData['name']
             ]);
 
-            if (!$updatedConversation) {
-                return $this->errorResponse('failed to update conversation', 500);
-            }
-            
             return $this->successResponse('conversation updated successfully', 200, [
                 'conversation' => $conversation,
             ]);
@@ -207,26 +187,11 @@ class ConversationController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Request $request, string $conversationID)
+    public function destroy(AdminRoleOnlyRequest $request, string $conversation_id)
     {
         try {
-            $user = $request->user();
-            
-            $conversation = $user
-                ->conversations()
-                ->withPivot('role')
-                ->find($conversationID);
-            
-            if (!$conversation) {
-                return $this->errorResponse('conversation not found', 404);
-            }
-            
-            if ((string) $conversation->pivot->role !== (string) ParticipantRoleType::Admin->value) {
-                return $this->errorResponse('forbidden to delete conversation', 403);
-            }
-            
-            $conversation->delete();
-            
+            $request->getConversation()->delete();
+
             return $this->successResponse('conversation deleted successfully', 200);
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
