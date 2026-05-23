@@ -53,7 +53,7 @@ class User extends Authenticatable
 
     public function setting(): HasOne
     {
-        return $this->hasOne(UserSetting::class);
+        return $this->hasOne(UserSetting::class, 'user_id', 'user_id');
     }
 
 
@@ -64,7 +64,7 @@ class User extends Authenticatable
 
     public function messages(): HasMany
     {
-        return $this->hasMany(Message::class);
+        return $this->hasMany(Message::class, 'sender_id', 'user_id');
     }
 
     public function conversations(): BelongsToMany

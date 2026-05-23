@@ -13,6 +13,7 @@ use App\Http\Requests\User\UpdateProfileRequest;
 use App\Http\Requests\User\DestroyRequest;
 use App\Http\Requests\AdminOnlyRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
@@ -39,22 +40,22 @@ class UserController extends Controller
     {
         try {
             $validatedData = $request->validated();
+
+            $userData = DB::transaction(function () use ($validatedData) {
+                // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
+                $user = User::create($validatedData);
+        
+                UserSetting::create([
+                    'user_id' => $user->user_id,
+                ]);
+
+                return $user;
+            });
     
-            // karena di file User.php memiliki casts() ['password' => 'hashed'], Laravel akan OTOMATIS mengenkripsi password sehingga bisa langsung melempar $validatedData
-            $user = User::create($validatedData);
-    
-            $userSetting = UserSetting::create([
-                'user_id' => $user->user_id,
-            ]);
-    
-            if (!$user || !$userSetting) {
-                return $this->errorResponse('failed to create user or user setting', 400);
-            }
-    
-            $token = $user->createToken('auth-token-for-'.$user->user_id)->plainTextToken;
+            $token = $userData->createToken('auth-token-for-'.$userData->user_id)->plainTextToken;
     
             return $this->successResponse('user registered successfully', 201, [
-                'user' => $user,
+                'user' => $userData->load('setting'),
                 'token' => $token,
                 'token_type' => 'Bearer',
             ]);
@@ -118,7 +119,13 @@ class UserController extends Controller
             }
 
             return $this->successResponse('user retrieved successfully', 200, [
-                'user' => $user,
+                'user' => $user->only([
+                    'user_id',
+                    'username',
+                    'last_seen',
+                    'status',
+                    'profile_picture_url',
+                ]),
             ]);
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);

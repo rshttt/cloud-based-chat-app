@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 #[Fillable(
     [
+        'sender_id',
+        'conversation_id',
         'content',
         'type',
         'is_read',
@@ -32,11 +34,11 @@ class Message extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'sender_id', 'user_id');
     }
 
     public function conversation(): BelongsTo
     {
-        return $this->belongsTo(Conversation::class);
+        return $this->belongsTo(Conversation::class, 'conversation_id', 'conversation_id');
     }
 }

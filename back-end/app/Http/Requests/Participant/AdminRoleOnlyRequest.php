@@ -9,6 +9,8 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 
 class AdminRoleOnlyRequest extends BaseRequest
 {
+    private mixed $cachedConversation = null;
+    
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -16,14 +18,14 @@ class AdminRoleOnlyRequest extends BaseRequest
     {
         $conversationID = $this->route('conversation_id');
 
-        $conversation = $this->user()
+        $this->cachedConversation = $this->user()
                 ->conversations()
                 ->withPivot('role')
                 ->find($conversationID);
 
         return 
-            (bool) $conversation
-            && (string) $conversation->pivot->role === (string) ParticipantRoleType::Admin->value;
+            (bool) $this->cachedConversation
+            && (string) $this->cachedConversation->pivot->role === (string) ParticipantRoleType::Admin->value;
     }
     
     /**
@@ -38,10 +40,7 @@ class AdminRoleOnlyRequest extends BaseRequest
 
     public function getConversation()
     {
-        return $this->user()
-                ->conversations()
-                ->withPivot('role')
-                ->find($this->route('conversation_id'));
+        return $this->cachedConversation;
     }
 
     public function targetUserChecker(): bool

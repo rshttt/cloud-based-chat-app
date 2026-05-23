@@ -7,6 +7,8 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 
 class PreventIDORRequest extends BaseRequest
 {
+    private mixed $cachedConversation = null;
+    
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -14,11 +16,12 @@ class PreventIDORRequest extends BaseRequest
     {
         $conversationID = $this->route('conversation_id');
 
-        $conversation = $this->user()
+        $this->cachedConversation = $this->user()
                 ->conversations()
+                ->withPivot('role')
                 ->find($conversationID);
 
-        return (bool) $conversation;
+        return (bool) $this->cachedConversation;
     }
     
     /**
@@ -33,9 +36,6 @@ class PreventIDORRequest extends BaseRequest
 
     public function getConversation()
     {
-        return $this->user()
-                ->conversations()
-                ->withPivot('role')
-                ->find($this->route('conversation_id'));
+        return $this->cachedConversation;
     }
 }

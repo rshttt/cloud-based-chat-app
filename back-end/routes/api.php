@@ -18,7 +18,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/user/update-email', [UserController::class, 'updateEmail']);
     Route::put('/user/update-password', [UserController::class, 'updatePassword']);
     Route::put('/user/update-profile', [UserController::class, 'updateProfile']);
-    Route::delete('/user/{user_id}/delete', [UserController::class, 'destroy']);
+    Route::delete('/user/delete', [UserController::class, 'destroy']);
     Route::post('/logout', [UserController::class, 'logout']);
 
     // User setting API routes
@@ -44,7 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/participant/{conversation_id}/{user_id}', [ParticipantController::class, 'show']);
     Route::put('/participant/{conversation_id}/{user_id}/set-role', [ParticipantController::class, 'setUserRole']);
     Route::delete('/participant/{conversation_id}/{user_id}/kick-admin', [ParticipantController::class, 'kickMember']);
-    Route::delete('/participant/{conversation_id}/{user_id}/leave', [ParticipantController::class, 'leave']);
+    Route::delete('/participant/{conversation_id}/leave', [ParticipantController::class, 'leave']);
 });
 
 // >middleware('auth:sanctum');

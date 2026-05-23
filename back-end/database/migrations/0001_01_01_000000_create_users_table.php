@@ -58,7 +58,7 @@ return new class extends Migration
                 ->string('id')
                 ->primary();
             $table
-                ->foreignId('user_id')
+                ->foreignUuid('user_id')
                 ->nullable()
                 ->index();
             $table

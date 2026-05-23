@@ -82,7 +82,7 @@ class ParticipantController extends Controller
     /**
      * Add a new member to a conversation.
      */
-    public function addMember(StoreRequest $request, string $conversation_id, string $user_id)
+    public function addMember(AdminRoleOnlyRequest $request, string $conversation_id, string $user_id)
     {
         try {
             $conversation = $request->getConversation();

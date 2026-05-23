@@ -40,7 +40,7 @@ class StoreRequest extends AdminOnlyRequest
             'user_id.string' => 'User ID harus berupa string.',
             'user_id.max' => 'User ID maksimal 255 karakter.',
             'user_id.exists' => 'User ID tidak ditemukan.',
-            'user_id.unique' => 'User ID sudah ada.',
+            'user_id.unique' => 'User ID sudah memiliki setting.',
 
             'notifications_enabled.required' => 'Notifikasi wajib diisi.',
             'notifications_enabled.boolean' => 'Notifikasi harus berupa boolean.',
