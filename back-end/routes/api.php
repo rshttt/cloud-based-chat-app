@@ -5,10 +5,11 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserSettingController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\ParticipantController;
+use App\Http\Controllers\MessageController;
 
 
 Route::post('/register', [UserController::class, 'register']);
-Route::post('/login', [UserController::class, 'login']);
+Route::post('/login', [UserController::class, 'login'])->middleware('throttle:3,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     // User API routes
@@ -45,6 +46,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/participant/{conversation_id}/{user_id}/set-role', [ParticipantController::class, 'setUserRole']);
     Route::delete('/participant/{conversation_id}/{user_id}/kick-admin', [ParticipantController::class, 'kickMember']);
     Route::delete('/participant/{conversation_id}/leave', [ParticipantController::class, 'leave']);
+
+    // Message API routes
+    Route::get('/messages', [MessageController::class, 'index']);
+    Route::get('/message/{conversation_id}', [MessageController::class, 'indexByConversation']);
+    Route::post('/message/{conversation_id}/send', [MessageController::class, 'store']);
+    Route::put('/message/{conversation_id}/read', [MessageController::class, 'setRead']);
+    Route::put('/message/{message_id}/update', [MessageController::class, 'update']);
+    Route::delete('/message/{message_id}/delete', [MessageController::class, 'destroy']);
 });
 
 // >middleware('auth:sanctum');

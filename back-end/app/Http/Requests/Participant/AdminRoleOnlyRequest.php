@@ -5,11 +5,11 @@ namespace App\Http\Requests\Participant;
 use App\Enums\Participant\ParticipantRoleType;
 use App\Http\Requests\BaseRequest;
 use App\Models\User;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class AdminRoleOnlyRequest extends BaseRequest
 {
-    private mixed $cachedConversation = null;
+    protected mixed $cachedConversation = null;
+    protected string $errorMessage = 'Anda bukan admin di grup ini atau grup ini tidak ditemukan.';
     
     /**
      * Determine if the user is authorized to make this request.
@@ -26,16 +26,6 @@ class AdminRoleOnlyRequest extends BaseRequest
         return 
             (bool) $this->cachedConversation
             && (string) $this->cachedConversation->pivot->role === (string) ParticipantRoleType::Admin->value;
-    }
-    
-    /**
-     * Handle a failed authorization attempt.
-     */
-    protected function failedAuthorization()
-    {
-        throw new HttpResponseException(
-            $this->errorResponse('forbidden: you dont have access to this conversation or you are not admin', 403)
-        );
     }
 
     public function getConversation()

@@ -3,11 +3,11 @@
 namespace App\Http\Requests\Conversation;
 
 use App\Http\Requests\BaseRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
 class PreventIDORRequest extends BaseRequest
 {
-    private mixed $cachedConversation = null;
+    protected mixed $cachedConversation = null;
+    protected string $errorMessage = 'Percakapan ini tidak ditemukan atau anda tidak memiliki hak akses terhadap percakapan ini.';
     
     /**
      * Determine if the user is authorized to make this request.
@@ -17,21 +17,11 @@ class PreventIDORRequest extends BaseRequest
         $conversationID = $this->route('conversation_id');
 
         $this->cachedConversation = $this->user()
-                ->conversations()
-                ->withPivot('role')
-                ->find($conversationID);
+            ->conversations()
+            ->withPivot('role')
+            ->find($conversationID);
 
         return (bool) $this->cachedConversation;
-    }
-    
-    /**
-     * Handle a failed authorization attempt.
-     */
-    protected function failedAuthorization()
-    {
-        throw new HttpResponseException(
-            $this->errorResponse('forbidden: you dont have access to this conversation', 403)
-        );
     }
 
     public function getConversation()

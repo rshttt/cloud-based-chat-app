@@ -19,16 +19,27 @@ class StoreRequest extends AdminOnlyRequest
     {
         return [
             'user_id' => [
-                'bail', 'required', 'string', 'max:255', 'exists:users,user_id', 'unique:user_settings,user_id'
+                'bail',
+                'required',
+                'string',
+                'max:255',
+                'exists:users,user_id',
+                'unique:user_settings,user_id',
             ],
             'notifications_enabled' => [
-                'bail', 'required', 'boolean'
+                'bail',
+                'required',
+                'boolean',
             ],
             'theme' => [
-                'bail', 'required', Rule::enum(UserSettingThemeType::class),
+                'bail',
+                'required',
+                Rule::enum(UserSettingThemeType::class),
             ],
             'language' => [
-                'bail', 'required', Rule::enum(UserSettingLanguageType::class),
+                'bail',
+                'required',
+                Rule::enum(UserSettingLanguageType::class),
             ],
         ];
     }

@@ -12,7 +12,6 @@ use App\Http\Requests\Conversation\PreventIDORRequest;
 use App\Http\Requests\Conversation\StoreRequest;
 use App\Http\Requests\Conversation\UpdateRequest;
 use App\Http\Requests\Participant\AdminRoleOnlyRequest;
-use App\Models\Participant;
 
 class ConversationController extends Controller
 {
@@ -42,10 +41,10 @@ class ConversationController extends Controller
 
             $conversations = $user
                 ->conversations()
-                ->with(['participants', 'messages'])
-                ->get()
-                ->sortByDesc(fn($cnv) => $cnv->messages->max('created_at') ?? $cnv->created_at)
-                ->values();
+                ->with(['latestMessage'])
+                ->withMax('messages as latestMessage_date', 'created_at')
+                ->orderByDesc('latestMessage_date')
+                ->cursorPaginate(15);
 
             if ($conversations->isEmpty()) {
                 return $this->successResponse('conversations not found', 200, [

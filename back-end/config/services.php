@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'media_storage' => [
+        'url' => env('MEDIA_STORAGE_URL', 'https://storage.googleapis.com/'),
+    ],
+
 ];

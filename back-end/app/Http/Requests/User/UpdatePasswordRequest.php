@@ -17,10 +17,16 @@ class UpdatePasswordRequest extends BaseRequest
     {
         return [
             'current_password' => [
-                'bail', 'required', 'string', 'min:8'
+                'bail',
+                'required',
+                'string',
+                'min:8',
             ],
             'password' => [
-                'bail', 'required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised()
+                'bail',
+                'required',
+                'confirmed',
+                Password::min(8)->letters()->numbers()->uncompromised(),
             ],
         ];
     }

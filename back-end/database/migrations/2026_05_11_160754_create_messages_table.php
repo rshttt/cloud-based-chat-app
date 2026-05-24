@@ -28,7 +28,9 @@ return new class extends Migration
                 ->constrained('users', 'user_id')
                 ->nullOnDelete();
             
-            $table->text('content');
+            $table
+                ->text('content')
+                ->nullable();
             $table
                 ->enum(
                     'type', MessageType::values()

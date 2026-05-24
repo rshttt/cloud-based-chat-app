@@ -18,10 +18,19 @@ class UpdateProfileRequest extends BaseRequest
         // jika username tidak dikirim, Laravel abaikan. jika dikirim, isinya tidak boleh kosong (required).
         return [
             'username' => [
-                'bail', 'sometimes', 'required', 'string', 'max:255'
+                'bail',
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
             ],
             'profile_picture_url' => [
-                'bail', 'sometimes', 'required', 'url', 'max:2048'
+                'bail',
+                'sometimes',
+                'required',
+                'url:http,https',
+                'max:2048',
+                'starts_with:' . config('services.media_storage.url'),
             ],
         ];
     }

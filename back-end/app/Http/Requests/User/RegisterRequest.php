@@ -19,13 +19,23 @@ class RegisterRequest extends BaseRequest
         // jika username kosong (required gagal), Laravel langsung stop dan tidak akan mengecek (string, max:255).
         return [
             'username' => [
-                'bail', 'required', 'string', 'max:255'
+                'bail',
+                'required',
+                'string',
+                'max:255',
             ],
             'email' => [
-                'bail', 'required', 'email', 'unique:users,email', 'max:255'
+                'bail',
+                'required',
+                'email',
+                'unique:users,email',
+                'max:255',
             ],
             'password' => [
-                'bail', 'required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised()
+                'bail',
+                'required',
+                'confirmed',
+                Password::min(8)->letters()->numbers()->uncompromised(),
             ],
         ];
     }

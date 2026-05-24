@@ -16,7 +16,11 @@ class DestroyRequest extends BaseRequest
     {
         return [
             'password' => [
-                'bail', 'required', 'string', 'min:8', 'confirmed'
+                'bail',
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
             ],
         ];
     }

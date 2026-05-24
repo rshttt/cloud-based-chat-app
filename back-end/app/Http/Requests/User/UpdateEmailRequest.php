@@ -16,13 +16,23 @@ class UpdateEmailRequest extends BaseRequest
     {
         return [
             'current_email' => [
-                'bail', 'required', 'email', 'max:255'
+                'bail',
+                'required',
+                'email',
+                'max:255',
             ],
             'email' => [
-                'bail', 'required', 'email', 'unique:users,email,'.$this->user()->user_id.',user_id', 'max:255'
+                'bail',
+                'required',
+                'email',
+                'unique:users,email,' . $this->user()->user_id . ',user_id',
+                'max:255',
             ],
             'password' => [
-                'bail', 'required', 'string', 'min:8'
+                'bail',
+                'required',
+                'string',
+                'min:8',
             ],
         ];
     }

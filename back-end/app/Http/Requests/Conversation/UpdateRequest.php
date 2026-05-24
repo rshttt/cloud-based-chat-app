@@ -16,8 +16,12 @@ class UpdateRequest extends AdminRoleOnlyRequest
     {
         return [
             'name' => [
-                'bail', 'required', 'string', 'max:255',
-            ]
+                'bail',
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
+            ],
         ];
     }
 

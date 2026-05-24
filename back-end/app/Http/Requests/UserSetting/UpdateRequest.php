@@ -19,13 +19,22 @@ class UpdateRequest extends BaseRequest
     {
         return [
             'notifications_enabled' => [
-                'bail', 'sometimes', 'required', 'boolean'
+                'bail',
+                'sometimes',
+                'required',
+                'boolean',
             ],
             'theme' => [
-                'bail', 'sometimes', 'required', Rule::enum(UserSettingThemeType::class),
+                'bail',
+                'sometimes',
+                'required',
+                Rule::enum(UserSettingThemeType::class),
             ],
             'language' => [
-                'bail', 'sometimes', 'required', Rule::enum(UserSettingLanguageType::class),
+                'bail',
+                'sometimes',
+                'required',
+                Rule::enum(UserSettingLanguageType::class),
             ],
         ];
     }

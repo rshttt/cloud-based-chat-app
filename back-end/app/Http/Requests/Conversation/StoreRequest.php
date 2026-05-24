@@ -20,16 +20,30 @@ class StoreRequest extends BaseRequest
         // jika username kosong (required gagal), Laravel langsung stop dan tidak akan mengecek (string, max:255).
         return [
             'type' => [
-                'bail', 'required', Rule::enum(ConversationType::class),
+                'bail',
+                'required',
+                Rule::enum(ConversationType::class),
             ],
             'name' => [
-                'bail', 'required_if:type,' . ConversationType::Group->value, 'prohibited_if:type,' . ConversationType::Direct->value, 'nullable', 'string', 'max:255'
+                'bail',
+                'required_if:type,' . ConversationType::Group->value,
+                'prohibited_if:type,' . ConversationType::Direct->value,
+                'nullable',
+                'string',
+                'max:255',
             ],
             'participants' => [
-                'bail', 'required', 'array', 'min:1'
+                'bail',
+                'required',
+                'array',
+                'min:1',
             ],
             'participants.*.user_id' => [
-                'bail', 'required', 'string', 'max:255', 'exists:users,user_id'
+                'bail',
+                'required',
+                'string',
+                'max:255',
+                'exists:users,user_id',
             ],
         ];
     }
