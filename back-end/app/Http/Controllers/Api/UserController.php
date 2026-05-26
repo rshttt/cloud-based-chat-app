@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use App\Models\UserSetting;
@@ -14,19 +15,20 @@ use App\Http\Requests\User\DestroyRequest;
 use App\Http\Requests\AdminOnlyRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Enums\User\UserStatusType;
 
 class UserController extends Controller
 {
     /**
-     * Display a listing of the users.
+     * Mendapatkan semua daftar User di sistem (Khusus Admin).
      */
     public function index(AdminOnlyRequest $request)
     {
         try {
-            $users = User::with(['setting', 'messages', 'participants'])->get();
+            $users = User::with(['setting', 'messages', 'participants'])->paginate(25);
     
             return $this->successResponse('users retrieved successfully', 200, [
-                'user' => $users,
+                'users' => $users,
             ]);
         } catch (\Exception $e) {
             return $this->errorResponse($e->getMessage(), 500);
@@ -34,7 +36,7 @@ class UserController extends Controller
     }
 
     /**
-     * Store a newly created user in storage.
+     * Mendaftarkan akun User baru di sistem.
      */
     public function register(RegisterRequest $request)
     {
@@ -65,7 +67,7 @@ class UserController extends Controller
     }
 
     /**
-     * Verify user credential and make user login.
+     * Melakukan autentikasi User dan menerbitkan Access Token.
      */
     public function login(LoginRequest $request)
     {
@@ -91,7 +93,7 @@ class UserController extends Controller
     }
 
     /**
-     * Display the specified user (self).
+     * Mendapatkan profil lengkap dari User yang sedang login.
      */
     public function showSelf(Request $request)
     {
@@ -107,7 +109,7 @@ class UserController extends Controller
     }
 
     /**
-     * Display another user
+     * Mendapatkan informasi publik dari User lain.
      */
     public function showAnother(string $user_id)
     {
@@ -133,7 +135,7 @@ class UserController extends Controller
     }
 
     /**
-     * Update email of the specified user in storage.
+     * Mengubah alamat email dari User yang sedang login.
      */
     public function updateEmail(UpdateEmailRequest $request)
     {
@@ -162,7 +164,7 @@ class UserController extends Controller
     }
 
     /**
-     * Update password of the specified user in storage.
+     * Mengubah password dari User yang sedang login.
      */
     public function updatePassword(UpdatePasswordRequest $request)
     {
@@ -189,7 +191,7 @@ class UserController extends Controller
     }
 
     /**
-     * Update profile of the specified user in storage.
+     * Mengubah informasi profil (Nama, Foto) dari User yang sedang login.
      */
     public function updateProfile(UpdateProfileRequest $request)
     {
@@ -214,7 +216,39 @@ class UserController extends Controller
     }
 
     /**
-     * Logout the specified user.
+     * Mengubah status (Online/Offline) dari User yang sedang login.
+     */
+    public function toggleStatus(Request $request)
+    {
+        try {
+            $user = $request->user();
+            $newState = [];
+
+            if ((string) $user->status === (string) UserStatusType::Offline->value) {
+                $newState['status'] = UserStatusType::Online->value;
+                $newState['last_seen'] = null;
+            } else {
+                $newState['status'] = UserStatusType::Offline->value;
+                $newState['last_seen'] = now();
+            }
+    
+            $user->update($newState);
+    
+            return $this->successResponse('user status updated successfully', 200, [
+                'user' => $user->only([
+                    'user_id',
+                    'username',
+                    'status',
+                    'last_seen'
+                ]),
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Menghapus Access Token dan melakukan Logout pada User.
      */
     public function logout(Request $request)
     {
@@ -230,7 +264,7 @@ class UserController extends Controller
     }
 
     /**
-     * Remove the specified user from storage.
+     * Menghapus akun User beserta datanya secara permanen.
      */
     public function destroy(DestroyRequest $request)
     {
@@ -242,9 +276,11 @@ class UserController extends Controller
             if (!Hash::check((string) $validatedData['password'], (string) $user->password)) {
                 return $this->errorResponse('password incorrect', 401);
             }
-        
-            $user->tokens()->delete();
-            $user->delete();
+
+            DB::transaction(function () use ($user) {
+                $user->tokens()->delete();
+                $user->delete();
+            });
         
             return $this->successResponse('user deleted successfully', 200);
         } catch (\Exception $e) {

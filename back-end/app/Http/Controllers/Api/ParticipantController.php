@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\AdminOnlyRequest;
 use App\Models\Participant;
 use Illuminate\Http\Request;
@@ -13,12 +14,12 @@ use App\Http\Requests\Participant\AdminRoleOnlyRequest;
 class ParticipantController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Mendapatkan semua daftar Participant di sistem (Khusus Admin).
      */
     public function index(AdminOnlyRequest $request)
     {
         try {
-            $participants = Participant::with(['user', 'conversation'])->get();
+            $participants = Participant::with(['user', 'conversation'])->paginate(25);
 
             return $this->successResponse('participants retrieved successfully', 200, [
                 'participants' => $participants
@@ -29,7 +30,7 @@ class ParticipantController extends Controller
     }
 
     /**
-     * Display a listing of the resource by specific conversation.
+     * Mendapatkan seluruh daftar Participant di suatu Conversation.
      */
     public function indexByConversation(PreventIDORRequest $request, string $conversation_id)
     {
@@ -53,15 +54,16 @@ class ParticipantController extends Controller
     }
 
     /**
-     * Display a listing of the resource of user itself.
+     * Mendapatkan seluruh daftar Participant (Riwayat Gabung) milik User yang sedang login.
      */
     public function indexByUser(Request $request)
     {
         try {
             $participants = $request->user()
                 ->participants()
-                ->get()
-                ->load('conversation');
+                ->with('conversation')
+                ->latest('created_at')
+                ->cursorPaginate(15);
 
             if ($participants->isEmpty()) {
                 return $this->successResponse('participants not found', 200, [
@@ -78,7 +80,7 @@ class ParticipantController extends Controller
     }
 
     /**
-     * Add a new member to a conversation.
+     * Menambahkan User baru sebagai Participant ke dalam Conversation (Khusus Admin Grup).
      */
     public function addMember(AdminRoleOnlyRequest $request, string $conversation_id, string $user_id)
     {
@@ -117,7 +119,7 @@ class ParticipantController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Mendapatkan detail peran dari suatu Participant di dalam Conversation.
      */
     public function show(PreventIDORRequest $request, string $conversation_id, string $user_id)
     {
@@ -140,9 +142,9 @@ class ParticipantController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Mengubah hak akses/peran (Role) Participant di dalam Conversation (Khusus Admin Grup).
      */
-    public function setUserRole(AdminRoleOnlyRequest $request, string $conversation_id, string $user_id)
+    public function toggleParticipantRole(AdminRoleOnlyRequest $request, string $conversation_id, string $user_id)
     {
         try {
             if ((string) $request->user()->user_id === (string) $user_id) {
@@ -182,7 +184,7 @@ class ParticipantController extends Controller
     }
 
     /**
-     * Remove a participant from conversation.
+     * Mengeluarkan/Kick Participant dari suatu Conversation (Khusus Admin Grup).
      */
     public function kickMember(AdminRoleOnlyRequest $request, string $conversation_id, string $user_id)
     {
@@ -211,7 +213,7 @@ class ParticipantController extends Controller
     }
 
     /**
-     * Leave the specified conversation.
+     * Keluar secara sukarela (Leave) dari suatu Conversation.
      */
     public function leave(PreventIDORRequest $request, string $conversation_id)
     {

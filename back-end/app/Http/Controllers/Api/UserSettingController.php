@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\UserSetting;
 use App\Enums\UserSetting\UserSettingThemeType;
@@ -13,7 +14,7 @@ use App\Http\Requests\UserSetting\UpdateRequest;
 class UserSettingController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Mendapatkan semua daftar UserSetting di sistem (Khusus Admin).
      */
     public function index(AdminOnlyRequest $request)
     {
@@ -29,7 +30,7 @@ class UserSettingController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Membuat konfigurasi UserSetting baru.
      */
     public function store(StoreRequest $request)
     {
@@ -47,7 +48,7 @@ class UserSettingController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Mendapatkan konfigurasi UserSetting milik User yang sedang login.
      */
     public function show(Request $request)
     {
@@ -63,7 +64,7 @@ class UserSettingController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Mengubah konfigurasi UserSetting milik User yang sedang login.
      */
     public function update(UpdateRequest $request)
     {
@@ -89,7 +90,7 @@ class UserSettingController extends Controller
     }
 
     /**
-     * Set the specified resource to default value.
+     * Mengembalikan konfigurasi UserSetting ke nilai bawaan (Default).
      */
     public function setDefault(Request $request)
     {

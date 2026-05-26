@@ -1,14 +1,16 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\UserSettingController;
-use App\Http\Controllers\ConversationController;
-use App\Http\Controllers\ParticipantController;
-use App\Http\Controllers\MessageController;
+use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserSettingController;
+use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\ParticipantController;
+use App\Http\Controllers\Api\MessageController;
+use Illuminate\Support\Facades\Broadcast;
 
+Broadcast::routes(['middleware' => ['auth:sanctum']]);
 
-Route::post('/register', [UserController::class, 'register']);
+Route::post('/register', [UserController::class, 'register'])->middleware('throttle:3,1');
 Route::post('/login', [UserController::class, 'login'])->middleware('throttle:3,1');
 
 Route::middleware('auth:sanctum')->group(function () {
@@ -19,6 +21,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/user/update-email', [UserController::class, 'updateEmail']);
     Route::put('/user/update-password', [UserController::class, 'updatePassword']);
     Route::put('/user/update-profile', [UserController::class, 'updateProfile']);
+    Route::put('/user/toggle-status', [UserController::class, 'toggleStatus']);
     Route::delete('/user/delete', [UserController::class, 'destroy']);
     Route::post('/logout', [UserController::class, 'logout']);
 
@@ -43,7 +46,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/participant', [ParticipantController::class, 'indexByUser']);
     Route::post('/participant/{conversation_id}/{user_id}/add-member', [ParticipantController::class, 'addMember']);
     Route::get('/participant/{conversation_id}/{user_id}', [ParticipantController::class, 'show']);
-    Route::put('/participant/{conversation_id}/{user_id}/set-role', [ParticipantController::class, 'setUserRole']);
+    Route::put('/participant/{conversation_id}/{user_id}/toggle-role', [ParticipantController::class, 'toggleParticipantRole']);
     Route::delete('/participant/{conversation_id}/{user_id}/kick-admin', [ParticipantController::class, 'kickMember']);
     Route::delete('/participant/{conversation_id}/leave', [ParticipantController::class, 'leave']);
 

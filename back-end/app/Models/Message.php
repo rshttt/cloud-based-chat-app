@@ -49,7 +49,7 @@ class Message extends Model
     use HasUuids;
     
     protected $primaryKey = 'message_id';
-    
+
     protected function casts(): array
     {
         return [

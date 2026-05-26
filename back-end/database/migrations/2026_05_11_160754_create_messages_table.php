@@ -43,6 +43,10 @@ return new class extends Migration
                 ->nullable();
 
             $table->timestamps();
+
+            // Index
+            $table->index(['conversation_id', 'created_at']);
+            $table->index(['conversation_id', 'is_read', 'sender_id']);
         });
     }
 

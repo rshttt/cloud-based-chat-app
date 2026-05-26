@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Models\Message;
 use App\Enums\Message\MessageType;
 use App\Http\Requests\AdminOnlyRequest;
@@ -9,16 +10,17 @@ use App\Http\Requests\Conversation\PreventIDORRequest as PreventConversationIDOR
 use App\Http\Requests\Message\PreventIDORRequest as PreventMessageIDORRequest;
 use App\Http\Requests\Message\StoreRequest;
 use App\Http\Requests\Message\UpdateRequest;
+use App\Events\MessageSent;
 
 class MessageController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Mendapatkan semua riwayat Message di sistem (Khusus Admin).
      */
     public function index(AdminOnlyRequest $request)
     {
         try {
-            $messages = Message::with(['conversation', 'user'])->get();
+            $messages = Message::with(['conversation', 'user'])->paginate(25);
 
             return $this->successResponse('messages retrieved successfully', 200, [
                 'messages' => $messages
@@ -29,7 +31,7 @@ class MessageController extends Controller
     }
 
     /**
-     * Display messages from conversation
+     * Mendapatkan seluruh daftar Message di dalam suatu Conversation.
      */
     public function indexByConversation(PreventConversationIDORRequest $request, string $conversation_id)
     {
@@ -53,7 +55,7 @@ class MessageController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Mengirim Message baru ke dalam Conversation.
      */
     public function store(StoreRequest $request, string $conversation_id)
     {
@@ -69,6 +71,8 @@ class MessageController extends Controller
                 'read_at' => null,
             ]);
 
+            broadcast(new MessageSent($message))->toOthers();
+
             return $this->successResponse('message created successfully', 201, [
                 'message' => $message,
             ]);
@@ -78,7 +82,7 @@ class MessageController extends Controller
     }
 
     /**
-     * Update messages from conversation to read
+     * Menandai seluruh Message di dalam Conversation sebagai telah dibaca (Read).
      */
     public function setRead(PreventConversationIDORRequest $request, string $conversation_id)
     {
@@ -99,7 +103,7 @@ class MessageController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Mengubah/mengedit konten Message yang telah dikirim.
      */
     public function update(UpdateRequest $request, string $message_id)
     {
@@ -121,7 +125,7 @@ class MessageController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Menghapus Message (Tarik pesan dari semua orang di dalam Conversation).
      */
     public function destroy(PreventMessageIDORRequest $request, string $message_id)
     {

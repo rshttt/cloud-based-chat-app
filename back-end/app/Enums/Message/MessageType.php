@@ -9,6 +9,7 @@ enum MessageType : string
     case Video = 'video';
     case File = 'file';
     case Audio = 'audio';
+    case System = 'system'; // Belum di terapkan ke controller
 
     public static function values(): array
     {

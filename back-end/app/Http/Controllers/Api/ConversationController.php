@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Conversation;
 use Illuminate\Support\Facades\DB;
@@ -16,12 +17,12 @@ use App\Http\Requests\Participant\AdminRoleOnlyRequest;
 class ConversationController extends Controller
 {
     /**
-     * Display a listing of ALL the conversation.
+     * Mendapatkan semua daftar Conversation di sistem (Khusus Admin).
      */
     public function index(AdminOnlyRequest $request)
     {
         try {
-            $conversations = Conversation::with(['participants', 'messages'])->get();
+            $conversations = Conversation::with(['participants', 'messages'])->paginate(25);
 
             return $this->successResponse('conversations retrieved successfully', 200, [
                 'conversations' => $conversations
@@ -32,7 +33,7 @@ class ConversationController extends Controller
     }
 
     /**
-     * Display a listing of the conversation based on current logged in user.
+     * Mendapatkan daftar Conversation milik User yang sedang login.
      */
     public function indexAsUser(Request $request)
     {
@@ -61,7 +62,7 @@ class ConversationController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Membuat Conversation baru (Direct Message atau Grup).
      */
     public function store(StoreRequest $request)
     {
@@ -142,12 +143,12 @@ class ConversationController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Mendapatkan detail dari suatu Conversation.
      */
     public function show(PreventIDORRequest $request, string $conversation_id)
     {
         try {
-            $conversation = $request->getConversation()->load(['participants', 'messages']);
+            $conversation = $request->getConversation();
 
             return $this->successResponse('conversation retrieved successfully', 200, [
                 'conversation' => $conversation,
@@ -158,7 +159,7 @@ class ConversationController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Mengubah nama Conversation (Khusus Grup).
      */
     public function update(UpdateRequest $request, string $conversation_id)
     {
@@ -184,7 +185,7 @@ class ConversationController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Menghapus Conversation secara permanen (Khusus Admin Grup).
      */
     public function destroy(AdminRoleOnlyRequest $request, string $conversation_id)
     {

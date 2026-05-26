@@ -4,8 +4,10 @@ namespace App\Http\Requests\Message;
 
 use App\Http\Requests\Conversation\PreventIDORRequest;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
 use App\Enums\Message\MessageType;
+use App\Enums\User\UserRoleType;
 
 class StoreRequest extends PreventIDORRequest
 {
@@ -28,10 +30,10 @@ class StoreRequest extends PreventIDORRequest
                 'string',
                 'max:65535',
                 Rule::when(in_array($this->type, [
-                    'image',
-                    'video',
-                    'file',
-                    'audio',
+                    MessageType::Image->value,
+                    MessageType::Video->value,
+                    MessageType::File->value,
+                    MessageType::Audio->value,
                 ]), [
                     'url:http,https',
                     'max:2048',
@@ -39,6 +41,21 @@ class StoreRequest extends PreventIDORRequest
                 ]),
             ],
         ];
+    }
+
+    /**
+     * Configure the validator instance.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if (
+                (string) $this->type === (string) MessageType::System->value
+                && (string) $this->user()->role !== (string) UserRoleType::Admin->value
+            ) {
+                $validator->errors()->add('type', 'Hanya admin yang boleh mengirim pesan bertipe system.');
+            }
+        });
     }
 
     /**
