@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,5 +30,10 @@ class AppServiceProvider extends ServiceProvider
                 );
             }
         );
+
+        // agar URL generatenya selalu menggunakan https://
+        if (str_contains(env('APP_URL', ''), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 }
