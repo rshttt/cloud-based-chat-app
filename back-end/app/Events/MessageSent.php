@@ -31,8 +31,21 @@ class MessageSent implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        return [
+        $channels = [
             new PrivateChannel('conversation.' . $this->message->conversation_id),
         ];
+
+        try {
+            if ($this->message->conversation) {
+                $participants = $this->message->conversation->participants;
+                foreach ($participants as $participant) {
+                    $channels[] = new PrivateChannel('user.' . $participant->user_id);
+                }
+            }
+        } catch (\Exception $e) {
+            // silent fail
+        }
+
+        return $channels;
     }
 }

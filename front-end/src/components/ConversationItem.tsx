@@ -1,0 +1,87 @@
+import type { Conversation } from '../types';
+
+interface ConversationItemProps {
+  conversation: Conversation;
+  isActive: boolean;
+  onClick: () => void;
+}
+
+export default function ConversationItem({
+  conversation,
+  isActive,
+  onClick,
+}: ConversationItemProps) {
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const formatTime = (dateStr?: string) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const dayMs = 86400000;
+
+    if (diff < dayMs && date.getDate() === now.getDate()) {
+      return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+    if (diff < 2 * dayMs) return 'Kemarin';
+    if (diff < 7 * dayMs) {
+      return date.toLocaleDateString('id-ID', { weekday: 'short' });
+    }
+    return date.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  };
+
+  const lastMsgTime = conversation.latestMessage?.created_at || conversation.latestMessage_date;
+  const lastMsgContent = conversation.latestMessage?.content;
+  const unread = conversation.unreadCount || 0;
+
+  let previewText = 'Belum ada pesan';
+  if (lastMsgContent) {
+    if (conversation.latestMessage?.type === 'image') previewText = '📷 Foto';
+    else if (conversation.latestMessage?.type === 'video') previewText = '🎥 Video';
+    else if (conversation.latestMessage?.type === 'file') previewText = '📎 File';
+    else if (conversation.latestMessage?.type === 'audio') previewText = '🎵 Audio';
+    else previewText = lastMsgContent;
+  }
+
+  const displayName = conversation.displayName || conversation.name || 'Percakapan';
+
+  return (
+    <div
+      className={`conversation-item ${isActive ? 'active' : ''}`}
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && onClick()}
+    >
+      <div className="conv-avatar">
+        {conversation.displayAvatar ? (
+          <img src={conversation.displayAvatar} alt={displayName} />
+        ) : (
+          getInitials(displayName)
+        )}
+      </div>
+
+      <div className="conv-info">
+        <div className="conv-top-row">
+          <span className="conv-name">{displayName}</span>
+          <span className={`conv-time ${unread > 0 ? 'unread' : ''}`}>
+            {formatTime(lastMsgTime ?? undefined)}
+          </span>
+        </div>
+        <div className="conv-bottom-row">
+          <span className="conv-preview">{previewText}</span>
+          {unread > 0 && (
+            <span className="conv-badge">{unread > 9 ? '9+' : unread}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

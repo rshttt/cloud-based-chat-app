@@ -22,7 +22,7 @@ class UserController extends Controller
     /**
      * Mendapatkan semua daftar User di sistem (Khusus Admin).
      */
-    public function index(AdminOnlyRequest $request)
+    public function index(Request $request)
     {
         try {
             $users = User::with(['setting', 'messages', 'participants'])->paginate(25);

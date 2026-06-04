@@ -1,0 +1,33 @@
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
+
+// Make Pusher available globally for Laravel Echo
+(window as unknown as Record<string, unknown>).Pusher = Pusher;
+
+let echoInstance: Echo<any> | null = null;
+
+export function getEcho(): Echo<any> {
+  if (!echoInstance) {
+    echoInstance = new Echo({
+      broadcaster: 'pusher',
+      key: import.meta.env.VITE_PUSHER_APP_KEY || '',
+      cluster: import.meta.env.VITE_PUSHER_CLUSTER || 'ap1',
+      forceTLS: true,
+      authEndpoint: `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'}/broadcasting/auth`.replace('/api/broadcasting', '/broadcasting'),
+      auth: {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
+          Accept: 'application/json',
+        },
+      },
+    });
+  }
+  return echoInstance;
+}
+
+export function disconnectEcho(): void {
+  if (echoInstance) {
+    echoInstance.disconnect();
+    echoInstance = null;
+  }
+}

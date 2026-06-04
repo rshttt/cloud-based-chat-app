@@ -1,0 +1,417 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { apiGet, apiPost, apiPut } from '../services/api';
+import { getEcho } from '../services/echo';
+import type { Conversation, Message, User, PaginatedResponse } from '../types';
+import Sidebar from '../components/Sidebar';
+import ChatPanel from '../components/ChatPanel';
+import EmptyChat from '../components/EmptyChat';
+import NewChatModal from '../components/NewChatModal';
+import './ChatPage.css';
+
+export default function ChatPage() {
+  const { user } = useAuth();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [showNewChat, setShowNewChat] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [nextMessagesCursor, setNextMessagesCursor] = useState<string | null>(null);
+  const subscribedChannels = useRef<Set<string>>(new Set());
+
+  // Fetch conversations
+  const fetchConversations = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await apiGet<{ conversations: PaginatedResponse<Conversation> | Conversation[] }>('/conversation/user');
+      if (res.success && res.data?.conversations) {
+        const convList = Array.isArray(res.data.conversations)
+          ? res.data.conversations
+          : res.data.conversations.data || [];
+
+        // Enrich conversations with display info
+        const enriched = convList.map((conv) => enrichConversation(conv, user));
+        setConversations(enriched);
+      }
+    } catch (err) {
+      console.error('Gagal memuat percakapan:', err);
+    } finally {
+      setIsLoadingConversations(false);
+    }
+  }, [user]);
+
+  // Enrich conversation with display name/avatar
+  function enrichConversation(conv: Conversation, currentUser: User | null): Conversation {
+    if (!currentUser) {
+      return {
+        ...conv,
+        displayName: conv.name || 'Percakapan',
+        displayAvatar: null,
+      };
+    }
+    if (conv.type === 'direct') {
+      const otherUser = conv.users?.find((u) => u.user_id !== currentUser.user_id);
+      return {
+        ...conv,
+        displayName: otherUser?.username || conv.name || 'Pengguna',
+        displayAvatar: otherUser?.profile_picture_url || null,
+      };
+    }
+    return {
+      ...conv,
+      displayName: conv.name || 'Grup',
+      displayAvatar: null,
+    };
+  }
+
+  // Fetch messages for a conversation
+  const fetchMessages = useCallback(async (conversationId: string, cursor?: string, isSilent = false) => {
+    if (!isSilent) setIsLoadingMessages(true);
+    try {
+      const url = cursor
+        ? `/message/${conversationId}?cursor=${cursor}`
+        : `/message/${conversationId}`;
+      const res = await apiGet<{ messages: PaginatedResponse<Message> }>(url);
+      if (res.success && res.data?.messages) {
+        const msgData = res.data.messages;
+        const newMessages = (msgData.data || []).reverse();
+        if (cursor) {
+          setMessages((prev) => [...newMessages, ...prev]);
+        } else {
+          setMessages((prev) => {
+            const hasChanged = prev.length !== newMessages.length ||
+              (prev.length > 0 && newMessages.length > 0 &&
+               prev[prev.length - 1].message_id !== newMessages[newMessages.length - 1].message_id);
+            return hasChanged ? newMessages : prev;
+          });
+        }
+        setNextMessagesCursor(msgData.next_cursor);
+      }
+    } catch (err) {
+      console.error('Gagal memuat pesan:', err);
+    } finally {
+      if (!isSilent) setIsLoadingMessages(false);
+    }
+  }, []);
+
+  // Select conversation
+  const handleSelectConversation = useCallback(
+    async (conv: Conversation) => {
+      setActiveConversation(conv);
+      setMessages([]);
+      setNextMessagesCursor(null);
+      await fetchMessages(conv.conversation_id);
+
+      // Mark as read
+      try {
+        await apiPut(`/message/${conv.conversation_id}/read`);
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.conversation_id === conv.conversation_id ? { ...c, unreadCount: 0 } : c
+          )
+        );
+      } catch {
+        // silent
+      }
+    },
+    [fetchMessages]
+  );
+
+  // Send message
+  const handleSendMessage = async (content: string, type: string = 'text') => {
+    if (!activeConversation) return;
+    try {
+      const res = await apiPost<{ message: Message }>(
+        `/message/${activeConversation.conversation_id}/send`,
+        { content, type }
+      );
+      if (res.success && res.data?.message) {
+        setMessages((prev) => [...prev, res.data!.message]);
+        // Update conversation list to move this to top
+        setConversations((prev) => {
+          const exists = prev.some(
+            (c) => c.conversation_id === activeConversation.conversation_id
+          );
+          if (!exists) {
+            // Conversation not in sidebar yet — re-fetch to add it
+            fetchConversations();
+            return prev;
+          }
+          const updated = prev.map((c) =>
+            c.conversation_id === activeConversation.conversation_id
+              ? { ...c, latestMessage: res.data!.message }
+              : c
+          );
+          return updated.sort((a, b) => {
+            const aTime = a.latestMessage?.created_at || a.created_at;
+            const bTime = b.latestMessage?.created_at || b.created_at;
+            return new Date(bTime).getTime() - new Date(aTime).getTime();
+          });
+        });
+      }
+    } catch (err) {
+      console.error('Gagal mengirim pesan:', err);
+    }
+  };
+
+  // Load more messages
+  const handleLoadMore = () => {
+    if (activeConversation && nextMessagesCursor) {
+      fetchMessages(activeConversation.conversation_id, nextMessagesCursor);
+    }
+  };
+
+  // Create new conversation
+  const handleCreateConversation = async (
+    type: 'direct' | 'group',
+    participantIds: string[],
+    groupName?: string
+  ) => {
+    // If it's a direct message, check if it already exists locally
+    if (type === 'direct' && participantIds.length === 1) {
+      const existing = conversations.find(
+        (c) => c.type === 'direct' && c.users?.some((u) => u.user_id === participantIds[0])
+      );
+      if (existing) {
+        setShowNewChat(false);
+        handleSelectConversation(existing);
+        return;
+      }
+    }
+
+    try {
+      const body: Record<string, unknown> = {
+        type,
+        participants: participantIds.map((id) => ({ user_id: id })),
+      };
+      if (type === 'group' && groupName) {
+        body.name = groupName;
+      }
+      const res = await apiPost<{ conversation: Conversation }>('/conversation/create', body);
+
+      // Always close the modal
+      setShowNewChat(false);
+
+      if (res.success && res.data?.conversation) {
+        const newConv = res.data.conversation;
+        const enriched = enrichConversation(newConv, user!);
+        
+        // Add to conversations state
+        setConversations((prev) => {
+          const exists = prev.some((c) => c.conversation_id === newConv.conversation_id);
+          if (!exists) {
+            return [enriched, ...prev];
+          }
+          return prev;
+        });
+
+        // Select it immediately
+        await handleSelectConversation(enriched);
+
+        // Fetch conversations in the background to ensure list is synced
+        fetchConversations();
+      } else {
+        await fetchConversations();
+      }
+    } catch (err) {
+      console.error('Gagal membuat percakapan:', err);
+      setShowNewChat(false);
+      await fetchConversations();
+    }
+  };
+
+  // Setup WebSocket listeners
+  useEffect(() => {
+    if (!user || conversations.length === 0) return;
+
+    const echo = getEcho();
+
+    conversations.forEach((conv) => {
+      const channelName = `conversation.${conv.conversation_id}`;
+      if (subscribedChannels.current.has(channelName)) return;
+
+      try {
+        echo
+          .private(channelName)
+          .listen('.MessageSent', (event: { message: Message }) => {
+            const newMsg = event.message;
+
+            // Add message to current chat if active
+            setActiveConversation((current) => {
+              if (current?.conversation_id === newMsg.conversation_id) {
+                setMessages((prev) => {
+                  if (prev.some((m) => m.message_id === newMsg.message_id)) return prev;
+                  return [...prev, newMsg];
+                });
+                // Mark as read
+                apiPut(`/message/${newMsg.conversation_id}/read`).catch(() => {});
+              } else {
+                // Increment unread
+                setConversations((prev) =>
+                  prev.map((c) =>
+                    c.conversation_id === newMsg.conversation_id
+                      ? { ...c, unreadCount: (c.unreadCount || 0) + 1 }
+                      : c
+                  )
+                );
+              }
+              return current;
+            });
+
+            // Update conversation list
+            setConversations((prev) => {
+              const updated = prev.map((c) =>
+                c.conversation_id === newMsg.conversation_id
+                  ? { ...c, latestMessage: newMsg }
+                  : c
+              );
+              return updated.sort((a, b) => {
+                const aTime = a.latestMessage?.created_at || a.created_at;
+                const bTime = b.latestMessage?.created_at || b.created_at;
+                return new Date(bTime).getTime() - new Date(aTime).getTime();
+              });
+            });
+          });
+        subscribedChannels.current.add(channelName);
+      } catch {
+        // Pusher not configured - silent fail
+      }
+    });
+  }, [user, conversations]);
+
+  // Setup User Private WebSocket channel to listen to events globally (e.g. new conversations)
+  useEffect(() => {
+    if (!user) return;
+
+    const echo = getEcho();
+    const userChannelName = `user.${user.user_id}`;
+
+    if (subscribedChannels.current.has(userChannelName)) return;
+
+    try {
+      echo
+        .private(userChannelName)
+        .listen('.MessageSent', (event: { message: Message }) => {
+          const newMsg = event.message;
+
+          // Check if this conversation exists in our sidebar list
+          setConversations((prev) => {
+            const exists = prev.some((c) => c.conversation_id === newMsg.conversation_id);
+            if (!exists) {
+              // If it's a new conversation, fetch conversations from API to render it in sidebar
+              fetchConversations();
+              return prev;
+            }
+
+            // If it already exists, update its latestMessage and sort
+            const updated = prev.map((c) =>
+              c.conversation_id === newMsg.conversation_id
+                ? { ...c, latestMessage: newMsg }
+                : c
+            );
+            return updated.sort((a, b) => {
+              const aTime = a.latestMessage?.created_at || a.created_at;
+              const bTime = b.latestMessage?.created_at || b.created_at;
+              return new Date(bTime).getTime() - new Date(aTime).getTime();
+            });
+          });
+
+          // Append message if active chat panel is open for this conversation
+          setActiveConversation((current) => {
+            if (current?.conversation_id === newMsg.conversation_id) {
+              setMessages((prev) => {
+                if (prev.some((m) => m.message_id === newMsg.message_id)) return prev;
+                return [...prev, newMsg];
+              });
+              apiPut(`/message/${newMsg.conversation_id}/read`).catch(() => {});
+            } else {
+              // Otherwise increment unread badge for the conversation
+              setConversations((prev) =>
+                prev.map((c) =>
+                  c.conversation_id === newMsg.conversation_id
+                    ? { ...c, unreadCount: (c.unreadCount || 0) + 1 }
+                    : c
+                )
+              );
+            }
+            return current;
+          });
+        });
+
+      subscribedChannels.current.add(userChannelName);
+    } catch {
+      // Pusher not configured - silent fail
+    }
+  }, [user, fetchConversations]);
+
+  // Initial load
+  useEffect(() => {
+    fetchConversations();
+  }, [fetchConversations]);
+
+  // Polling fallback to keep data synchronized when WebSockets are unavailable (e.g. BROADCAST_CONNECTION=log)
+  useEffect(() => {
+    // Poll conversation list every 4 seconds
+    const interval = setInterval(() => {
+      fetchConversations();
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [fetchConversations]);
+
+  useEffect(() => {
+    if (!activeConversation) return;
+
+    // Poll current conversation's messages silently every 4 seconds
+    const interval = setInterval(() => {
+      fetchMessages(activeConversation.conversation_id, undefined, true);
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [activeConversation, fetchMessages]);
+
+  // Filter conversations by search
+  const filteredConversations = conversations.filter((conv) =>
+    (conv.displayName || '').toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div className="chat-page">
+      <Sidebar
+        user={user}
+        conversations={filteredConversations}
+        activeConversation={activeConversation}
+        isLoading={isLoadingConversations}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onSelectConversation={handleSelectConversation}
+        onNewChat={() => setShowNewChat(true)}
+      />
+
+      {activeConversation ? (
+        <ChatPanel
+          conversation={activeConversation}
+          messages={messages}
+          currentUserId={user?.user_id || ''}
+          isLoading={isLoadingMessages}
+          hasMore={!!nextMessagesCursor}
+          onSendMessage={handleSendMessage}
+          onLoadMore={handleLoadMore}
+          onBack={() => setActiveConversation(null)}
+        />
+      ) : (
+        <EmptyChat />
+      )}
+
+      {showNewChat && (
+        <NewChatModal
+          currentUserId={user?.user_id || ''}
+          onClose={() => setShowNewChat(false)}
+          onCreate={handleCreateConversation}
+        />
+      )}
+    </div>
+  );
+}
