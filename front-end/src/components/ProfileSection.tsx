@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Camera, Save } from 'lucide-react';
+import { Camera, Save, LogOut } from 'lucide-react';
 import { apiPut } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import type { User } from '../types';
 
 interface ProfileSectionProps {
@@ -9,6 +10,7 @@ interface ProfileSectionProps {
 }
 
 export default function ProfileSection({ user, onUpdate }: ProfileSectionProps) {
+  const { logout } = useAuth();
   const [username, setUsername] = useState(user.username);
   const [profileUrl, setProfileUrl] = useState(user.profile_picture_url || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -118,13 +120,23 @@ export default function ProfileSection({ user, onUpdate }: ProfileSectionProps) 
           />
         </div>
 
-        <button
-          className="settings-btn primary"
-          onClick={handleSave}
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? <span className="spinner" /> : <><Save size={16} /> Simpan Perubahan</>}
-        </button>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <button
+            className="settings-btn primary"
+            onClick={handleSave}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? <span className="spinner" /> : <><Save size={16} /> Simpan Perubahan</>}
+          </button>
+          
+          <button
+            type="button"
+            className="settings-btn danger"
+            onClick={logout}
+          >
+            <LogOut size={16} /> Logout
+          </button>
+        </div>
       </div>
     </div>
   );

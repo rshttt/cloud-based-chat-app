@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Search, MessageSquarePlus, Settings } from 'lucide-react';
+import { Search, MessageSquarePlus, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Conversation, User } from '../types';
 import ConversationItem from './ConversationItem';
 
@@ -12,6 +12,8 @@ interface SidebarProps {
   onSearchChange: (query: string) => void;
   onSelectConversation: (conv: Conversation) => void;
   onNewChat: () => void;
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
 }
 
 export default function Sidebar({
@@ -23,6 +25,8 @@ export default function Sidebar({
   onSearchChange,
   onSelectConversation,
   onNewChat,
+  isCollapsed,
+  onToggleCollapse,
 }: SidebarProps) {
   const navigate = useNavigate();
 
@@ -36,55 +40,70 @@ export default function Sidebar({
   };
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
       <div className="sidebar-header">
-        <div className="sidebar-user">
-          <div
-            className="sidebar-avatar"
-            onClick={() => navigate('/settings')}
-            title="Pengaturan"
-          >
-            {user?.profile_picture_url ? (
-              <img src={user.profile_picture_url} alt={user.username} />
-            ) : (
-              getInitials(user?.username || 'U')
-            )}
+        {!isCollapsed && (
+          <div className="sidebar-user">
+            <div
+              className="sidebar-avatar"
+              onClick={() => navigate('/settings')}
+              title="Pengaturan"
+            >
+              {user?.profile_picture_url ? (
+                <img src={user.profile_picture_url} alt={user.username} />
+              ) : (
+                getInitials(user?.username || 'U')
+              )}
+            </div>
+            <span className="sidebar-username">{user?.username || 'Pengguna'}</span>
           </div>
-          <span className="sidebar-username">{user?.username || 'Pengguna'}</span>
-        </div>
-        <div className="sidebar-actions">
+        )}
+        <div className="sidebar-actions" style={{ width: isCollapsed ? '100%' : 'auto', justifyContent: 'center' }}>
+          {!isCollapsed && (
+            <>
+              <button
+                className="sidebar-btn"
+                onClick={onNewChat}
+                title="Chat Baru"
+                id="btn-new-chat"
+              >
+                <MessageSquarePlus size={20} />
+              </button>
+              <button
+                className="sidebar-btn"
+                onClick={() => navigate('/settings')}
+                title="Pengaturan"
+                id="btn-settings"
+              >
+                <Settings size={20} />
+              </button>
+            </>
+          )}
           <button
-            className="sidebar-btn"
-            onClick={onNewChat}
-            title="Chat Baru"
-            id="btn-new-chat"
+            className="sidebar-btn toggle-sidebar-btn"
+            onClick={onToggleCollapse}
+            title={isCollapsed ? "Perbesar Sidebar" : "Perkecil Sidebar"}
           >
-            <MessageSquarePlus size={20} />
-          </button>
-          <button
-            className="sidebar-btn"
-            onClick={() => navigate('/settings')}
-            title="Pengaturan"
-            id="btn-settings"
-          >
-            <Settings size={20} />
+            {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         </div>
       </div>
 
-      <div className="sidebar-search">
-        <div className="search-wrapper">
-          <Search />
-          <input
-            className="search-input"
-            type="text"
-            placeholder="Cari percakapan..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            id="search-conversations"
-          />
+      {!isCollapsed && (
+        <div className="sidebar-search">
+          <div className="search-wrapper">
+            <Search />
+            <input
+              className="search-input"
+              type="text"
+              placeholder="Cari percakapan..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              id="search-conversations"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="conversation-list">
         {isLoading ? (
@@ -94,11 +113,13 @@ export default function Sidebar({
         ) : conversations.length === 0 ? (
           <div className="conversation-empty">
             <MessageSquarePlus size={48} />
-            <p>
-              {searchQuery
-                ? 'Tidak ada percakapan ditemukan'
-                : 'Belum ada percakapan. Mulai chat baru!'}
-            </p>
+            {!isCollapsed && (
+              <p>
+                {searchQuery
+                  ? 'Tidak ada percakapan ditemukan'
+                  : 'Belum ada percakapan. Mulai chat baru!'}
+              </p>
+            )}
           </div>
         ) : (
           conversations.map((conv) => (
@@ -106,6 +127,7 @@ export default function Sidebar({
               key={conv.conversation_id}
               conversation={conv}
               isActive={activeConversation?.conversation_id === conv.conversation_id}
+              currentUserId={user?.user_id || ''}
               onClick={() => onSelectConversation(conv)}
             />
           ))

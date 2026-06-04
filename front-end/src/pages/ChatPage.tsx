@@ -19,6 +19,7 @@ export default function ChatPage() {
   const [showNewChat, setShowNewChat] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [nextMessagesCursor, setNextMessagesCursor] = useState<string | null>(null);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const subscribedChannels = useRef<Set<string>>(new Set());
 
   // Fetch conversations
@@ -44,9 +45,11 @@ export default function ChatPage() {
 
   // Enrich conversation with display name/avatar
   function enrichConversation(conv: Conversation, currentUser: User | null): Conversation {
+    const latestMessage = conv.latestMessage || conv.latest_message;
     if (!currentUser) {
       return {
         ...conv,
+        latestMessage,
         displayName: conv.name || 'Percakapan',
         displayAvatar: null,
       };
@@ -55,12 +58,14 @@ export default function ChatPage() {
       const otherUser = conv.users?.find((u) => u.user_id !== currentUser.user_id);
       return {
         ...conv,
+        latestMessage,
         displayName: otherUser?.username || conv.name || 'Pengguna',
         displayAvatar: otherUser?.profile_picture_url || null,
       };
     }
     return {
       ...conv,
+      latestMessage,
       displayName: conv.name || 'Grup',
       displayAvatar: null,
     };
@@ -100,6 +105,7 @@ export default function ChatPage() {
   const handleSelectConversation = useCallback(
     async (conv: Conversation) => {
       setActiveConversation(conv);
+      sessionStorage.setItem('active_conversation_id', conv.conversation_id);
       setMessages([]);
       setNextMessagesCursor(null);
       await fetchMessages(conv.conversation_id);
@@ -351,6 +357,19 @@ export default function ChatPage() {
     fetchConversations();
   }, [fetchConversations]);
 
+  // Restore active conversation when conversations list is populated
+  useEffect(() => {
+    if (conversations.length > 0 && !activeConversation) {
+      const savedActiveId = sessionStorage.getItem('active_conversation_id');
+      if (savedActiveId) {
+        const match = conversations.find((c) => c.conversation_id === savedActiveId);
+        if (match) {
+          handleSelectConversation(match);
+        }
+      }
+    }
+  }, [conversations, activeConversation, handleSelectConversation]);
+
   // Polling fallback to keep data synchronized when WebSockets are unavailable (e.g. BROADCAST_CONNECTION=log)
   useEffect(() => {
     // Poll conversation list every 4 seconds
@@ -388,6 +407,8 @@ export default function ChatPage() {
         onSearchChange={setSearchQuery}
         onSelectConversation={handleSelectConversation}
         onNewChat={() => setShowNewChat(true)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
 
       {activeConversation ? (
@@ -399,7 +420,10 @@ export default function ChatPage() {
           hasMore={!!nextMessagesCursor}
           onSendMessage={handleSendMessage}
           onLoadMore={handleLoadMore}
-          onBack={() => setActiveConversation(null)}
+          onBack={() => {
+            setActiveConversation(null);
+            sessionStorage.removeItem('active_conversation_id');
+          }}
         />
       ) : (
         <EmptyChat />

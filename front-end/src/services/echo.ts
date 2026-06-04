@@ -16,7 +16,7 @@ export function getEcho(): Echo<any> {
       authEndpoint: `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'}/broadcasting/auth`.replace('/api/broadcasting', '/broadcasting'),
       auth: {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}`,
+          Authorization: `Bearer ${sessionStorage.getItem('auth_token') || ''}`,
           Accept: 'application/json',
         },
       },

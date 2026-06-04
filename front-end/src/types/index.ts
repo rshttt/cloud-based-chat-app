@@ -29,6 +29,7 @@ export interface Conversation {
   created_at: string;
   updated_at: string;
   latestMessage?: Message | null;
+  latest_message?: Message | null;
   latestMessage_date?: string | null;
   participants?: Participant[];
   users?: User[];

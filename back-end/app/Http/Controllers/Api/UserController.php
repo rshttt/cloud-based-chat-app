@@ -80,6 +80,12 @@ class UserController extends Controller
                 return $this->errorResponse('email or password incorrect', 401);
             }
 
+            // Set user status to online upon successful login
+            $user->update([
+                'status' => UserStatusType::Online->value,
+                'last_seen' => null,
+            ]);
+
             $token = $user->createToken('auth-token-for-'.$user->user_id)->plainTextToken;
 
             return $this->successResponse('login successfully', 200, [
@@ -255,7 +261,14 @@ class UserController extends Controller
         try {
             $user = $request->user();
     
-            $user->currentAccessToken()->delete();
+            if ($user) {
+                // Set user status to offline before logging out
+                $user->update([
+                    'status' => UserStatusType::Offline->value,
+                    'last_seen' => now(),
+                ]);
+                $user->currentAccessToken()->delete();
+            }
     
             return $this->successResponse('user logged out successfully', 200);
         } catch (\Exception $e) {

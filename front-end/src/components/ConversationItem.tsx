@@ -3,12 +3,14 @@ import type { Conversation } from '../types';
 interface ConversationItemProps {
   conversation: Conversation;
   isActive: boolean;
+  currentUserId: string;
   onClick: () => void;
 }
 
 export default function ConversationItem({
   conversation,
   isActive,
+  currentUserId,
   onClick,
 }: ConversationItemProps) {
   const getInitials = (name: string) => {
@@ -43,11 +45,15 @@ export default function ConversationItem({
 
   let previewText = 'Belum ada pesan';
   if (lastMsgContent) {
-    if (conversation.latestMessage?.type === 'image') previewText = '📷 Foto';
-    else if (conversation.latestMessage?.type === 'video') previewText = '🎥 Video';
-    else if (conversation.latestMessage?.type === 'file') previewText = '📎 File';
-    else if (conversation.latestMessage?.type === 'audio') previewText = '🎵 Audio';
-    else previewText = lastMsgContent;
+    let msgPreview = '';
+    if (conversation.latestMessage?.type === 'image') msgPreview = '📷 Foto';
+    else if (conversation.latestMessage?.type === 'video') msgPreview = '🎥 Video';
+    else if (conversation.latestMessage?.type === 'file') msgPreview = '📎 File';
+    else if (conversation.latestMessage?.type === 'audio') msgPreview = '🎵 Audio';
+    else msgPreview = lastMsgContent;
+
+    const isMe = conversation.latestMessage?.sender_id === currentUserId;
+    previewText = isMe ? `Anda: ${msgPreview}` : msgPreview;
   }
 
   const displayName = conversation.displayName || conversation.name || 'Percakapan';
