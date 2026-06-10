@@ -16,6 +16,7 @@ Route::post('/login', [UserController::class, 'login'])->middleware('throttle:3,
 Route::middleware('auth:sanctum')->group(function () {
     // User API routes
     Route::get('/users', [UserController::class, 'index']);
+    Route::get('/users/search', [UserController::class, 'searchUser']);
     Route::get('/user', [UserController::class, 'showSelf']);
     Route::get('/user/{user_id}', [UserController::class, 'showAnother']);
     Route::put('/user/update-email', [UserController::class, 'updateEmail']);
