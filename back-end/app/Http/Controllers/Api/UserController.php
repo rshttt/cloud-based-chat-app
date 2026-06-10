@@ -36,6 +36,35 @@ class UserController extends Controller
     }
 
     /**
+     * Mencari User berdasarkan username atau email (Khusus User yang sedang login).
+     */
+    public function searchUser(Request $request)
+    {
+        try {
+            if (!$request->user()) {
+                return $this->errorResponse('unauthorized', 401);
+            }
+
+            $validatedData = $request->validate([
+                'query' => 'required|string|max:255',
+            ]);
+
+            $query = $validatedData['query'];
+
+            $users = User::select('user_id', 'username', 'email', 'profile_picture_url')
+                ->where('username', 'like', '%' . $query . '%')
+                ->orWhere('email', 'like', '%' . $query . '%')
+                ->cursorPaginate(25);
+    
+            return $this->successResponse('users retrieved successfully', 200, [
+                'users' => $users,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
+
+    /**
      * Mendaftarkan akun User baru di sistem.
      */
     public function register(RegisterRequest $request)

@@ -20,27 +20,35 @@ export default function NewChatModal({ currentUserId, onClose, onCreate }: NewCh
 
   useEffect(() => {
     const fetchUsers = async () => {
+      if (!search.trim()) {
+        setUsers([]);
+        return;
+      }
+
       setIsLoading(true);
       try {
-        const res = await apiGet<{ users: { data: User[] } }>('/users');
-        if (res.success && res.data?.users) {
+        const res = await apiGet<{ users: { data: User[] } }>(`/users/search?query=${encodeURIComponent(search)}`);
+        if (res.success && res.data?.users?.data) {
           const allUsers = res.data.users.data || [];
           setUsers(allUsers.filter((u) => u.user_id !== currentUserId));
         }
       } catch {
-        // If admin-only, just show empty
         setUsers([]);
       } finally {
         setIsLoading(false);
       }
     };
-    fetchUsers();
-  }, [currentUserId]);
 
-  const filteredUsers = users.filter((u) =>
-    u.username.toLowerCase().includes(search.toLowerCase()) ||
-    u.email.toLowerCase().includes(search.toLowerCase())
-  );
+    // Gunakan Debounce agar tidak menembak API setiap huruf diketik
+    const timer = setTimeout(() => {
+      fetchUsers();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [currentUserId, search]);
+
+  // Karena pencarian sudah dilakukan di server, kita tinggal pakai data dari API
+  const filteredUsers = users;
 
   const handleSelectUser = (user: User) => {
     if (tab === 'direct') {
