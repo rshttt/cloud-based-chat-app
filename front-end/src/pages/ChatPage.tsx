@@ -34,7 +34,14 @@ export default function ChatPage() {
 
         // Enrich conversations with display info
         const enriched = convList.map((conv) => enrichConversation(conv, user));
-        setConversations(enriched);
+        
+        // Hide badge for the active conversation immediately
+        const activeId = sessionStorage.getItem('active_conversation_id');
+        const finalConversations = enriched.map((c) =>
+          c.conversation_id === activeId ? { ...c, unreadCount: 0 } : c
+        );
+        
+        setConversations(finalConversations);
       }
     } catch (err) {
       console.error('Gagal memuat percakapan:', err);
@@ -44,12 +51,14 @@ export default function ChatPage() {
   }, [user]);
 
   // Enrich conversation with display name/avatar
-  function enrichConversation(conv: Conversation, currentUser: User | null): Conversation {
+  function enrichConversation(conv: Conversation & { unread_count?: number }, currentUser: User | null): Conversation {
     const latestMessage = conv.latestMessage || conv.latest_message;
+    const unreadCount = conv.unreadCount !== undefined ? conv.unreadCount : (conv.unread_count || 0);
     if (!currentUser) {
       return {
         ...conv,
         latestMessage,
+        unreadCount,
         displayName: conv.name || 'Percakapan',
         displayAvatar: null,
       };
@@ -59,6 +68,7 @@ export default function ChatPage() {
       return {
         ...conv,
         latestMessage,
+        unreadCount,
         displayName: otherUser?.username || conv.name || 'Pengguna',
         displayAvatar: otherUser?.profile_picture_url || null,
       };
@@ -66,6 +76,7 @@ export default function ChatPage() {
     return {
       ...conv,
       latestMessage,
+      unreadCount,
       displayName: conv.name || 'Grup',
       displayAvatar: null,
     };
@@ -95,6 +106,20 @@ export default function ChatPage() {
           });
         }
         setNextMessagesCursor(msgData.next_cursor);
+
+        // Mark as read if it is the active conversation
+        const activeId = sessionStorage.getItem('active_conversation_id');
+        if (conversationId === activeId) {
+          apiPut(`/message/${conversationId}/read`).then(() => {
+            setConversations((prev) =>
+              prev.map((c) =>
+                c.conversation_id === conversationId ? { ...c, unreadCount: 0 } : c
+              )
+            );
+          }).catch((err) => {
+            console.error('Gagal menandai pesan dibaca saat polling:', err);
+          });
+        }
       }
     } catch (err) {
       console.error('Gagal memuat pesan:', err);
@@ -120,8 +145,8 @@ export default function ChatPage() {
             c.conversation_id === conv.conversation_id ? { ...c, unreadCount: 0 } : c
           )
         );
-      } catch {
-        // silent
+      } catch (err) {
+        console.error('Gagal menandai pesan dibaca saat memilih obrolan:', err);
       }
     },
     [fetchMessages]
