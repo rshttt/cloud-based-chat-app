@@ -71,8 +71,6 @@ class MessageController extends Controller
                 'read_at' => null,
             ]);
 
-            $message->load('user');
-
             broadcast(new MessageSent($message))->toOthers();
 
             return $this->successResponse('message created successfully', 201, [

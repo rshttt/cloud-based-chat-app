@@ -49,8 +49,6 @@ class Message extends Model
     use HasUuids;
     
     protected $primaryKey = 'message_id';
-    
-    protected $touches = ['conversation'];
 
     protected function casts(): array
     {

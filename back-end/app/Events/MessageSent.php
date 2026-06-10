@@ -22,7 +22,6 @@ class MessageSent implements ShouldBroadcast
     public function __construct(Message $message)
     {
         $this->message = $message;
-        $this->message->loadMissing(['conversation.participants', 'user']);
     }
 
     /**
@@ -32,33 +31,8 @@ class MessageSent implements ShouldBroadcast
      */
     public function broadcastOn(): array
     {
-        $this->message->loadMissing('conversation.participants');
-
-        $channels = [
-            new PrivateChannel('conversation.' . $this->message->conversation_id),
-        ];
-
-        if ($this->message->conversation) {
-            $participants = $this->message->conversation->participants;
-            foreach ($participants as $participant) {
-                $channels[] = new PrivateChannel('user.' . $participant->user_id);
-            }
-        }
-
-        return $channels;
-    }
-
-    /**
-     * Get the data to broadcast.
-     *
-     * @return array
-     */
-    public function broadcastWith(): array
-    {
-        $this->message->loadMissing('user');
-
         return [
-            'message' => $this->message,
+            new PrivateChannel('conversation.' . $this->message->conversation_id),
         ];
     }
 }

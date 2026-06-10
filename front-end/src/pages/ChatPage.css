@@ -276,6 +276,29 @@
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Status check marks in conversation preview */
+.conv-msg-status {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.conv-msg-status svg {
+  width: 14px;
+  height: 14px;
+}
+
+.conv-msg-status.sent svg {
+  color: var(--gray-400);
+}
+
+.conv-msg-status.read svg {
+  color: #53BDEB;
 }
 
 .conv-badge {
@@ -531,22 +554,26 @@
   color: var(--gray-500);
 }
 
-.msg-read-status {
-  display: flex;
+/* Message delivery status indicators */
+.msg-status {
+  display: inline-flex;
   align-items: center;
+  margin-left: 2px;
 }
 
-.msg-read-status svg {
+.msg-status svg {
   width: 14px;
   height: 14px;
 }
 
-.msg-read-status.read svg {
-  color: rgba(255, 255, 255, 0.9);
+/* Sent (single check, translucent white) */
+.msg-status.sent svg {
+  color: rgba(255, 255, 255, 0.5);
 }
 
-.msg-read-status.unread svg {
-  color: rgba(255, 255, 255, 0.5);
+/* Read (double check, blue) */
+.msg-status.read svg {
+  color: #53BDEB;
 }
 
 /* System message */

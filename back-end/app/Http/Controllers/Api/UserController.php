@@ -22,7 +22,7 @@ class UserController extends Controller
     /**
      * Mendapatkan semua daftar User di sistem (Khusus Admin).
      */
-    public function index(Request $request)
+    public function index(AdminOnlyRequest $request)
     {
         try {
             $users = User::with(['setting', 'messages', 'participants'])->paginate(25);
@@ -79,12 +79,6 @@ class UserController extends Controller
             if (!$user || !Hash::check($validatedData['password'], (string) $user->password)) {
                 return $this->errorResponse('email or password incorrect', 401);
             }
-
-            // Set user status to online upon successful login
-            $user->update([
-                'status' => UserStatusType::Online->value,
-                'last_seen' => null,
-            ]);
 
             $token = $user->createToken('auth-token-for-'.$user->user_id)->plainTextToken;
 
@@ -261,14 +255,7 @@ class UserController extends Controller
         try {
             $user = $request->user();
     
-            if ($user) {
-                // Set user status to offline before logging out
-                $user->update([
-                    'status' => UserStatusType::Offline->value,
-                    'last_seen' => now(),
-                ]);
-                $user->currentAccessToken()->delete();
-            }
+            $user->currentAccessToken()->delete();
     
             return $this->successResponse('user logged out successfully', 200);
         } catch (\Exception $e) {

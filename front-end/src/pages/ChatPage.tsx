@@ -88,7 +88,9 @@ export default function ChatPage() {
           setMessages((prev) => {
             const hasChanged = prev.length !== newMessages.length ||
               (prev.length > 0 && newMessages.length > 0 &&
-               prev[prev.length - 1].message_id !== newMessages[newMessages.length - 1].message_id);
+               prev[prev.length - 1].message_id !== newMessages[newMessages.length - 1].message_id) ||
+              // Also detect is_read status changes for delivery indicators
+              prev.some((m, i) => newMessages[i] && m.is_read !== newMessages[i].is_read);
             return hasChanged ? newMessages : prev;
           });
         }

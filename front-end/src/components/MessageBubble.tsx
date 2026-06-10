@@ -53,6 +53,27 @@ export default function MessageBubble({
     return <div className="msg-content">{message.content}</div>;
   };
 
+  // Determine delivery status for sent messages
+  const getStatusIndicator = () => {
+    if (!isSent) return null;
+
+    if (message.is_read) {
+      // Read — blue double check
+      return (
+        <span className="msg-status read" title={`Dibaca${message.read_at ? ' • ' + new Date(message.read_at).toLocaleString('id-ID') : ''}`}>
+          <CheckCheck size={14} />
+        </span>
+      );
+    }
+
+    // Sent but not read — single gray check
+    return (
+      <span className="msg-status sent" title="Terkirim">
+        <Check size={14} />
+      </span>
+    );
+  };
+
   return (
     <div className={`message-row ${isSent ? 'sent' : 'received'}`}>
       {!isSent && (
@@ -71,11 +92,7 @@ export default function MessageBubble({
         {renderContent()}
         <div className="msg-meta">
           <span className="msg-time">{formatTime(message.created_at)}</span>
-          {isSent && (
-            <span className={`msg-read-status ${message.is_read ? 'read' : 'unread'}`}>
-              {message.is_read ? <CheckCheck size={14} /> : <Check size={14} />}
-            </span>
-          )}
+          {getStatusIndicator()}
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { Check, CheckCheck } from 'lucide-react';
 import type { Conversation } from '../types';
 
 interface ConversationItemProps {
@@ -42,6 +43,7 @@ export default function ConversationItem({
   const lastMsgTime = conversation.latestMessage?.created_at || conversation.latestMessage_date;
   const lastMsgContent = conversation.latestMessage?.content;
   const unread = conversation.unreadCount || 0;
+  const isMe = conversation.latestMessage?.sender_id === currentUserId;
 
   let previewText = 'Belum ada pesan';
   if (lastMsgContent) {
@@ -52,11 +54,29 @@ export default function ConversationItem({
     else if (conversation.latestMessage?.type === 'audio') msgPreview = '🎵 Audio';
     else msgPreview = lastMsgContent;
 
-    const isMe = conversation.latestMessage?.sender_id === currentUserId;
-    previewText = isMe ? `Anda: ${msgPreview}` : msgPreview;
+    previewText = isMe ? msgPreview : msgPreview;
   }
 
   const displayName = conversation.displayName || conversation.name || 'Percakapan';
+
+  // Render check indicator for own last messages
+  const renderStatusIcon = () => {
+    if (!isMe || !conversation.latestMessage) return null;
+
+    if (conversation.latestMessage.is_read) {
+      return (
+        <span className="conv-msg-status read">
+          <CheckCheck size={14} />
+        </span>
+      );
+    }
+
+    return (
+      <span className="conv-msg-status sent">
+        <Check size={14} />
+      </span>
+    );
+  };
 
   return (
     <div
@@ -82,7 +102,10 @@ export default function ConversationItem({
           </span>
         </div>
         <div className="conv-bottom-row">
-          <span className="conv-preview">{previewText}</span>
+          <span className="conv-preview">
+            {renderStatusIcon()}
+            {isMe && lastMsgContent ? 'Anda: ' : ''}{previewText}
+          </span>
           {unread > 0 && (
             <span className="conv-badge">{unread > 9 ? '9+' : unread}</span>
           )}

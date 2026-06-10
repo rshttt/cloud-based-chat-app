@@ -42,8 +42,9 @@ class ConversationController extends Controller
 
             $conversations = $user
                 ->conversations()
-                ->with(['latestMessage', 'users'])
-                ->orderByDesc('updated_at')
+                ->with(['latestMessage'])
+                ->withMax('messages as latestMessage_date', 'created_at')
+                ->orderByDesc('latestMessage_date')
                 ->cursorPaginate(15);
 
             if ($conversations->isEmpty()) {
@@ -98,7 +99,7 @@ class ConversationController extends Controller
                         ->first();
 
                     if ($duplicateChecker) {
-                        return $duplicateChecker->load(['participants', 'users']);
+                        throw new \Exception('conversation already exists', 409);
                     }
 
                     $userRole = ParticipantRoleType::default();
@@ -125,7 +126,7 @@ class ConversationController extends Controller
 
                 $conversation->participants()->createMany($participantsData);
 
-                return $conversation->load(['participants', 'users']);
+                return $conversation->load('participants');
             });
 
             return $this->successResponse('conversation created successfully', 201, [
