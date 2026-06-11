@@ -16,7 +16,7 @@ export function getEcho(): Echo<any> {
       wssPort: import.meta.env.VITE_PUSHER_PORT || 443,
       forceTLS: (import.meta.env.VITE_PUSHER_SCHEME || 'https') === 'https',
       enabledTransports: ['ws', 'wss'],
-      authEndpoint: `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'}/broadcasting/auth`.replace('/api/broadcasting', '/broadcasting'),
+      authEndpoint: `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'}/broadcasting/auth`,
       auth: {
         headers: {
           Authorization: `Bearer ${sessionStorage.getItem('auth_token') || ''}`,
