@@ -22,7 +22,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/user/update-email', [UserController::class, 'updateEmail']);
     Route::put('/user/update-password', [UserController::class, 'updatePassword']);
     Route::put('/user/update-profile', [UserController::class, 'updateProfile']);
-    Route::put('/user/toggle-status', [UserController::class, 'toggleStatus']);
+    Route::put('/user/update-status', [UserController::class, 'updateStatus']);
     Route::delete('/user/delete', [UserController::class, 'destroy']);
     Route::post('/logout', [UserController::class, 'logout']);
 

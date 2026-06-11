@@ -11,6 +11,7 @@ use App\Http\Requests\User\LoginRequest;
 use App\Http\Requests\User\UpdateEmailRequest;
 use App\Http\Requests\User\UpdatePasswordRequest;
 use App\Http\Requests\User\UpdateProfileRequest;
+use App\Http\Requests\User\UpdateStatusRequest;
 use App\Http\Requests\User\DestroyRequest;
 use App\Http\Requests\AdminOnlyRequest;
 use Illuminate\Http\Request;
@@ -247,19 +248,22 @@ class UserController extends Controller
     /**
      * Mengubah status (Online/Offline) dari User yang sedang login.
      */
-    public function toggleStatus(Request $request)
+    public function updateStatus(UpdateStatusRequest $request)
     {
         try {
+            $validatedData = $request->validated();
+            
             $user = $request->user();
-            $newState = [];
-
-            if ((string) $user->status === (string) UserStatusType::Offline->value) {
-                $newState['status'] = UserStatusType::Online->value;
-                $newState['last_seen'] = null;
-            } else {
-                $newState['status'] = UserStatusType::Offline->value;
-                $newState['last_seen'] = now();
-            }
+            
+            $newState['status'] = $validatedData['status'] ?? (
+                (string) $user->status === (string) UserStatusType::Online->value
+                    ? UserStatusType::Offline->value 
+                    : UserStatusType::Online->value
+            );
+            
+            $newState['last_seen'] = ($newState['status'] === (string) UserStatusType::Online->value)
+                ? null
+                : now();
     
             $user->update($newState);
     
