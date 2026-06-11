@@ -103,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const token = sessionStorage.getItem('auth_token');
         if (!token) return;
         
-        await api('/user/toggle-status', {
+        await api('/user/update-status', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
