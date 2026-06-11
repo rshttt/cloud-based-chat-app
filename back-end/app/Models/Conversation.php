@@ -61,6 +61,6 @@ class Conversation extends Model
 
     public function latestMessage(): HasOne
     {
-        return $this->hasOne(Message::class, 'conversation_id', 'conversation_id')->latestOfMany();
+        return $this->hasOne(Message::class, 'conversation_id', 'conversation_id')->latestOfMany('created_at');
     }
 }
