@@ -45,7 +45,7 @@ class ConversationController extends Controller
                 ->with(['latestMessage'])
                 ->withMax('messages as latestMessage_date', 'created_at')
                 ->orderByDesc('latestMessage_date')
-                ->cursorPaginate(15);
+                ->paginate(15);
 
             if ($conversations->isEmpty()) {
                 return $this->successResponse('conversations not found', 200, [
