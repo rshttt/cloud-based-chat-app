@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import type { User, LoginPayload, RegisterPayload } from '../types';
-import { apiPost, apiGet, setToken, removeToken } from '../services/api';
+import { api, apiPost, apiGet, setToken, removeToken } from '../services/api';
 
 interface AuthContextType {
   user: User | null;
@@ -84,6 +84,93 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = (updatedUser: User) => {
     setUser(updatedUser);
   };
+
+  // Track page visibility to update online/offline status
+  useEffect(() => {
+    if (!user) return;
+
+    const getCount = (key: string): number => {
+      const val = localStorage.getItem(key);
+      return val ? parseInt(val, 10) : 0;
+    };
+
+    const setCount = (key: string, val: number) => {
+      localStorage.setItem(key, val.toString());
+    };
+
+    const setOnlineStatus = async (status: 'online' | 'offline', useKeepalive = false) => {
+      try {
+        const token = sessionStorage.getItem('auth_token');
+        if (!token) return;
+        
+        await api('/user/toggle-status', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ status }),
+          keepalive: useKeepalive
+        });
+      } catch (err) {
+        console.error('Gagal memperbarui status online/offline:', err);
+      }
+    };
+
+    const hasRegistered = sessionStorage.getItem('chat_tab_registered') === 'true';
+    const isCurrentlyVisible = document.visibilityState === 'visible';
+
+    if (!hasRegistered) {
+      sessionStorage.setItem('chat_tab_registered', 'true');
+      if (isCurrentlyVisible) {
+        const visibleCount = getCount('visible_chat_tabs');
+        setCount('visible_chat_tabs', visibleCount + 1);
+        if (visibleCount === 0) {
+          setOnlineStatus('online');
+        }
+      }
+    }
+
+    const handleVisibilityChange = () => {
+      const visibleCount = getCount('visible_chat_tabs');
+      if (document.visibilityState === 'visible') {
+        const newCount = visibleCount + 1;
+        setCount('visible_chat_tabs', newCount);
+        if (newCount === 1) {
+          setOnlineStatus('online');
+        }
+      } else {
+        const newCount = Math.max(0, visibleCount - 1);
+        setCount('visible_chat_tabs', newCount);
+        if (newCount === 0) {
+          setOnlineStatus('offline');
+        }
+      }
+    };
+
+    const handleUnload = () => {
+      const registered = sessionStorage.getItem('chat_tab_registered') === 'true';
+      if (registered) {
+        sessionStorage.removeItem('chat_tab_registered');
+        if (document.visibilityState === 'visible') {
+          const visibleCount = getCount('visible_chat_tabs');
+          const newCount = Math.max(0, visibleCount - 1);
+          setCount('visible_chat_tabs', newCount);
+          if (newCount === 0) {
+            setOnlineStatus('offline', true);
+          }
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('beforeunload', handleUnload);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('beforeunload', handleUnload);
+    };
+  }, [user]);
 
   return (
     <AuthContext.Provider
