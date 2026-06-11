@@ -11,6 +11,7 @@ use App\Http\Requests\User\LoginRequest;
 use App\Http\Requests\User\UpdateEmailRequest;
 use App\Http\Requests\User\UpdatePasswordRequest;
 use App\Http\Requests\User\UpdateProfileRequest;
+use App\Http\Requests\User\UpdateStatusRequest;
 use App\Http\Requests\User\DestroyRequest;
 use App\Http\Requests\AdminOnlyRequest;
 use Illuminate\Http\Request;
@@ -26,6 +27,35 @@ class UserController extends Controller
     {
         try {
             $users = User::with(['setting', 'messages', 'participants'])->paginate(25);
+    
+            return $this->successResponse('users retrieved successfully', 200, [
+                'users' => $users,
+            ]);
+        } catch (\Exception $e) {
+            return $this->errorResponse($e->getMessage(), 500);
+        }
+    }
+
+    /**
+     * Mencari User berdasarkan username atau email (Khusus User yang sedang login).
+     */
+    public function searchUser(Request $request)
+    {
+        try {
+            if (!$request->user()) {
+                return $this->errorResponse('unauthorized', 401);
+            }
+
+            $validatedData = $request->validate([
+                'query' => 'required|string|max:255',
+            ]);
+
+            $query = $validatedData['query'];
+
+            $users = User::select('user_id', 'username', 'email', 'profile_picture_url')
+                ->where('username', 'like', '%' . $query . '%')
+                ->orWhere('email', 'like', '%' . $query . '%')
+                ->cursorPaginate(25);
     
             return $this->successResponse('users retrieved successfully', 200, [
                 'users' => $users,
@@ -218,19 +248,22 @@ class UserController extends Controller
     /**
      * Mengubah status (Online/Offline) dari User yang sedang login.
      */
-    public function toggleStatus(Request $request)
+    public function updateStatus(UpdateStatusRequest $request)
     {
         try {
+            $validatedData = $request->validated();
+            
             $user = $request->user();
-            $newState = [];
-
-            if ((string) $user->status === (string) UserStatusType::Offline->value) {
-                $newState['status'] = UserStatusType::Online->value;
-                $newState['last_seen'] = null;
-            } else {
-                $newState['status'] = UserStatusType::Offline->value;
-                $newState['last_seen'] = now();
-            }
+            
+            $newState['status'] = $validatedData['status'] ?? (
+                (string) $user->status === (string) UserStatusType::Online->value
+                    ? UserStatusType::Offline->value 
+                    : UserStatusType::Online->value
+            );
+            
+            $newState['last_seen'] = ($newState['status'] === (string) UserStatusType::Online->value)
+                ? null
+                : now();
     
             $user->update($newState);
     

@@ -16,12 +16,13 @@ Route::post('/login', [UserController::class, 'login'])->middleware('throttle:3,
 Route::middleware('auth:sanctum')->group(function () {
     // User API routes
     Route::get('/users', [UserController::class, 'index']);
+    Route::get('/users/search', [UserController::class, 'searchUser']);
     Route::get('/user', [UserController::class, 'showSelf']);
     Route::get('/user/{user_id}', [UserController::class, 'showAnother']);
     Route::put('/user/update-email', [UserController::class, 'updateEmail']);
     Route::put('/user/update-password', [UserController::class, 'updatePassword']);
     Route::put('/user/update-profile', [UserController::class, 'updateProfile']);
-    Route::put('/user/toggle-status', [UserController::class, 'toggleStatus']);
+    Route::put('/user/update-status', [UserController::class, 'updateStatus']);
     Route::delete('/user/delete', [UserController::class, 'destroy']);
     Route::post('/logout', [UserController::class, 'logout']);
 
