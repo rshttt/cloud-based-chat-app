@@ -13,6 +13,7 @@ use App\Http\Requests\Conversation\PreventIDORRequest;
 use App\Http\Requests\Conversation\StoreRequest;
 use App\Http\Requests\Conversation\UpdateRequest;
 use App\Http\Requests\Participant\AdminRoleOnlyRequest;
+use App\Models\User;
 
 class ConversationController extends Controller
 {
@@ -42,7 +43,7 @@ class ConversationController extends Controller
 
             $conversations = $user
                 ->conversations()
-                ->with(['latestMessage'])
+                ->with(['latestMessage', 'users'])
                 ->withMax('messages as latestMessage_date', 'created_at')
                 ->orderByDesc('latestMessage_date')
                 ->cursorPaginate(15);
