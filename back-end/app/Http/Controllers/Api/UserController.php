@@ -281,51 +281,6 @@ class UserController extends Controller
     }
 
     /**
-     * Mengubah status (Online/Offline) dari User yang sedang login.
-     */
-    public function toggleStatus(Request $request)
-    {
-        try {
-            $user = $request->user();
-            $newState = [];
-            
-            // Cek jika ada input status spesifik (online / offline) dari request
-            $targetStatus = $request->input('status');
-            
-            if ($targetStatus === 'online') {
-                $newState['status'] = UserStatusType::Online->value;
-                $newState['last_seen'] = null;
-            } elseif ($targetStatus === 'offline') {
-                $newState['status'] = UserStatusType::Offline->value;
-                $newState['last_seen'] = now();
-            } else {
-                // Logika toggle lama (default jika status tidak dikirim)
-                if ((string) $user->status === (string) UserStatusType::Offline->value) {
-                    $newState['status'] = UserStatusType::Online->value;
-                    $newState['last_seen'] = null;
-                } else {
-                    $newState['status'] = UserStatusType::Offline->value;
-                    $newState['last_seen'] = now();
-                }
-            }
-     
-            $user->update($newState);
-    
-            return $this->successResponse('user status updated successfully', 200, [
-                'user' => $user->only([
-                    'user_id',
-                    'username',
-                    'status',
-                    'last_seen'
-                ]),
-            ]);
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 500);
-        }
-    }
-
-
-    /**
      * Menghapus Access Token dan melakukan Logout pada User.
      */
     public function logout(Request $request)
