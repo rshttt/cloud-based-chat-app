@@ -196,6 +196,27 @@ export default function ChatPage() {
     }
   };
 
+  // Edit message
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    try {
+      const res = await apiPut<{ message: Message }>(
+        `/message/${messageId}/update`,
+        { content: newContent }
+      );
+      if (res.success && res.data?.message) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.message_id === messageId
+              ? { ...m, content: newContent, is_edited: true }
+              : m
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Gagal mengedit pesan:', err);
+    }
+  };
+
   // Create new conversation
   const handleCreateConversation = async (
     type: 'direct' | 'group',
@@ -446,6 +467,7 @@ export default function ChatPage() {
           isLoading={isLoadingMessages}
           hasMore={!!nextMessagesCursor}
           onSendMessage={handleSendMessage}
+          onEditMessage={handleEditMessage}
           onLoadMore={handleLoadMore}
           onBack={() => {
             setActiveConversation(null);

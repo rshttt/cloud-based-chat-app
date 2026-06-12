@@ -11,6 +11,7 @@ interface ChatPanelProps {
   isLoading: boolean;
   hasMore: boolean;
   onSendMessage: (content: string, type?: string) => void;
+  onEditMessage: (messageId: string, newContent: string) => void;
   onLoadMore: () => void;
   onBack: () => void;
 }
@@ -22,6 +23,7 @@ export default function ChatPanel({
   isLoading,
   hasMore,
   onSendMessage,
+  onEditMessage,
   onLoadMore,
   onBack,
 }: ChatPanelProps) {
@@ -174,6 +176,7 @@ export default function ChatPanel({
                       message={msg}
                       isSent={msg.sender_id === currentUserId}
                       showSenderName={conversation.type === 'group'}
+                      onEditMessage={onEditMessage}
                     />
                   ))}
                 </div>

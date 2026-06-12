@@ -1,17 +1,23 @@
-import { Check, CheckCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Check, CheckCheck, Pencil, X } from 'lucide-react';
 import type { Message } from '../types';
 
 interface MessageBubbleProps {
   message: Message;
   isSent: boolean;
   showSenderName?: boolean;
+  onEditMessage?: (messageId: string, newContent: string) => void;
 }
 
 export default function MessageBubble({
   message,
   isSent,
   showSenderName = false,
+  onEditMessage,
 }: MessageBubbleProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(message.content);
+
   const formatTime = (dateStr: string) => {
     return new Date(dateStr).toLocaleTimeString('id-ID', {
       hour: '2-digit',
@@ -28,6 +34,38 @@ export default function MessageBubble({
       .slice(0, 2);
   };
 
+  // Check if this message can be edited (within 10 minutes)
+  const canEdit = () => {
+    if (!isSent) return false;
+    if (message.type !== 'text') return false;
+    if (!message.content) return false;
+    const createdAt = new Date(message.created_at).getTime();
+    const now = Date.now();
+    const diffMinutes = (now - createdAt) / 60000;
+    return diffMinutes <= 10;
+  };
+
+  const handleEdit = () => {
+    if (!editContent.trim() || editContent === message.content) {
+      setIsEditing(false);
+      setEditContent(message.content);
+      return;
+    }
+    onEditMessage?.(message.message_id, editContent.trim());
+    setIsEditing(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleEdit();
+    }
+    if (e.key === 'Escape') {
+      setIsEditing(false);
+      setEditContent(message.content);
+    }
+  };
+
   // System message
   if (message.type === 'system' || !message.content) {
     return (
@@ -38,6 +76,40 @@ export default function MessageBubble({
   }
 
   const renderContent = () => {
+    if (isEditing) {
+      return (
+        <div className="msg-edit-container">
+          <textarea
+            className="msg-edit-input"
+            value={editContent}
+            onChange={(e) => setEditContent(e.target.value)}
+            onKeyDown={handleKeyDown}
+            autoFocus
+            rows={1}
+          />
+          <div className="msg-edit-actions">
+            <button
+              className="msg-edit-btn save"
+              onClick={handleEdit}
+              title="Simpan"
+            >
+              <Check size={14} />
+            </button>
+            <button
+              className="msg-edit-btn cancel"
+              onClick={() => {
+                setIsEditing(false);
+                setEditContent(message.content);
+              }}
+              title="Batal"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     if (message.type === 'image') {
       return (
         <div className="msg-content">
@@ -74,6 +146,8 @@ export default function MessageBubble({
     );
   };
 
+  const isEditable = canEdit();
+
   return (
     <div className={`message-row ${isSent ? 'sent' : 'received'}`}>
       {!isSent && (
@@ -85,12 +159,30 @@ export default function MessageBubble({
           )}
         </div>
       )}
+
+      {/* Edit button on the left of the bubble (only for sender's own messages within 10 min) */}
+      {isEditable && !isEditing && (
+        <button
+          className="msg-edit-pencil"
+          onClick={() => {
+            setEditContent(message.content);
+            setIsEditing(true);
+          }}
+          title="Edit pesan"
+        >
+          <Pencil size={14} />
+        </button>
+      )}
+
       <div className="message-bubble">
         {showSenderName && !isSent && message.user?.username && (
           <div className="msg-sender-name">{message.user.username}</div>
         )}
         {renderContent()}
         <div className="msg-meta">
+          {message.is_edited && (
+            <span className="msg-edited-label">diedit</span>
+          )}
           <span className="msg-time">{formatTime(message.created_at)}</span>
           {getStatusIndicator()}
         </div>
