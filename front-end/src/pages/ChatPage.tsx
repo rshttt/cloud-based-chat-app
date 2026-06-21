@@ -100,8 +100,16 @@ export default function ChatPage() {
             const hasChanged = prev.length !== newMessages.length ||
               (prev.length > 0 && newMessages.length > 0 &&
                prev[prev.length - 1].message_id !== newMessages[newMessages.length - 1].message_id) ||
-              // Also detect is_read status changes for delivery indicators
-              prev.some((m, i) => newMessages[i] && m.is_read !== newMessages[i].is_read);
+              // Also detect edits, deletes, read status, and update timestamps
+              prev.some((m, i) => {
+                const n = newMessages[i];
+                return !n ||
+                  m.content !== n.content ||
+                  m.is_edited !== n.is_edited ||
+                  m.type !== n.type ||
+                  m.is_read !== n.is_read ||
+                  m.updated_at !== n.updated_at;
+              });
             return hasChanged ? newMessages : prev;
           });
         }
@@ -435,6 +443,18 @@ export default function ChatPage() {
       }
     }
   }, [conversations, activeConversation, handleSelectConversation]);
+
+  // Sync active conversation with the latest data from conversations list (e.g. status/users updates)
+  useEffect(() => {
+    if (activeConversation) {
+      const updated = conversations.find(
+        (c) => c.conversation_id === activeConversation.conversation_id
+      );
+      if (updated && updated !== activeConversation) {
+        setActiveConversation(updated);
+      }
+    }
+  }, [conversations, activeConversation]);
 
   // Polling fallback to keep data synchronized when WebSockets are unavailable (e.g. BROADCAST_CONNECTION=log)
   useEffect(() => {

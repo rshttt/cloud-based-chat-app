@@ -44,6 +44,12 @@ class ConversationController extends Controller
             $conversations = $user
                 ->conversations()
                 ->with(['latestMessage', 'users'])
+                ->withCount([
+                    'messages as unread_count' => function ($query) use ($user) {
+                        $query->where('is_read', false)
+                              ->where('sender_id', '!=', $user->user_id);
+                    }
+                ])
                 ->withMax('messages as latestMessage_date', 'created_at')
                 ->orderByDesc('latestMessage_date')
                 ->cursorPaginate(15);
@@ -127,7 +133,7 @@ class ConversationController extends Controller
 
                 $conversation->participants()->createMany($participantsData);
 
-                return $conversation->load('participants');
+                return $conversation->load(['participants', 'users']);
             });
 
             return $this->successResponse('conversation created successfully', 201, [
