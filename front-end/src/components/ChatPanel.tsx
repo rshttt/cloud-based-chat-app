@@ -12,6 +12,7 @@ interface ChatPanelProps {
   hasMore: boolean;
   onSendMessage: (content: string, type?: string) => void;
   onEditMessage: (messageId: string, newContent: string) => void;
+  onDeleteMessage: (messageId: string) => void;
   onLoadMore: () => void;
   onBack: () => void;
 }
@@ -24,6 +25,7 @@ export default function ChatPanel({
   hasMore,
   onSendMessage,
   onEditMessage,
+  onDeleteMessage,
   onLoadMore,
   onBack,
 }: ChatPanelProps) {
@@ -177,6 +179,7 @@ export default function ChatPanel({
                       isSent={msg.sender_id === currentUserId}
                       showSenderName={conversation.type === 'group'}
                       onEditMessage={onEditMessage}
+                      onDeleteMessage={onDeleteMessage}
                     />
                   ))}
                 </div>

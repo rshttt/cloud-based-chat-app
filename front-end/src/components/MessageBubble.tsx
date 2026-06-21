@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CheckCheck, Pencil, X } from 'lucide-react';
+import { Check, CheckCheck, Pencil, Trash2, X } from 'lucide-react';
 import type { Message } from '../types';
 
 interface MessageBubbleProps {
@@ -7,6 +7,7 @@ interface MessageBubbleProps {
   isSent: boolean;
   showSenderName?: boolean;
   onEditMessage?: (messageId: string, newContent: string) => void;
+  onDeleteMessage?: (messageId: string) => void;
 }
 
 export default function MessageBubble({
@@ -14,9 +15,11 @@ export default function MessageBubble({
   isSent,
   showSenderName = false,
   onEditMessage,
+  onDeleteMessage,
 }: MessageBubbleProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const formatTime = (dateStr: string) => {
     return new Date(dateStr).toLocaleTimeString('id-ID', {
@@ -66,11 +69,39 @@ export default function MessageBubble({
     }
   };
 
+  // Deleted message
+  if (!message.content && message.type !== 'system') {
+    return (
+      <div className={`message-row ${isSent ? 'sent' : 'received'}`}>
+        {!isSent && (
+          <div className="msg-avatar">
+            {message.user?.profile_picture_url ? (
+              <img src={message.user.profile_picture_url} alt="" />
+            ) : (
+              getInitials(message.user?.username)
+            )}
+          </div>
+        )}
+        <div className="message-bubble msg-deleted">
+          {showSenderName && !isSent && message.user?.username && (
+            <div className="msg-sender-name">{message.user.username}</div>
+          )}
+          <div className="msg-content msg-deleted-text">
+            🚫 pesan dihapus
+          </div>
+          <div className="msg-meta">
+            <span className="msg-time">{formatTime(message.created_at)}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // System message
-  if (message.type === 'system' || !message.content) {
+  if (message.type === 'system') {
     return (
       <div className="system-message">
-        <span>{message.content || 'Pesan telah dihapus'}</span>
+        <span>{message.content}</span>
       </div>
     );
   }
@@ -160,18 +191,53 @@ export default function MessageBubble({
         </div>
       )}
 
-      {/* Edit button on the left of the bubble (only for sender's own messages within 10 min) */}
-      {isEditable && !isEditing && (
-        <button
-          className="msg-edit-pencil"
-          onClick={() => {
-            setEditContent(message.content);
-            setIsEditing(true);
-          }}
-          title="Edit pesan"
-        >
-          <Pencil size={14} />
-        </button>
+      {/* Action buttons on the left of the bubble (only for sender's own messages) */}
+      {isSent && !isEditing && (
+        <div className="msg-action-buttons">
+          {isEditable && (
+            <button
+              className="msg-edit-pencil"
+              onClick={() => {
+                setEditContent(message.content);
+                setIsEditing(true);
+              }}
+              title="Edit pesan"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+          <button
+            className="msg-delete-btn"
+            onClick={() => setShowDeleteConfirm(true)}
+            title="Hapus pesan"
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Delete confirmation popup */}
+      {showDeleteConfirm && (
+        <div className="msg-delete-confirm">
+          <p>Hapus pesan ini?</p>
+          <div className="msg-delete-confirm-actions">
+            <button
+              className="msg-delete-confirm-btn yes"
+              onClick={() => {
+                onDeleteMessage?.(message.message_id);
+                setShowDeleteConfirm(false);
+              }}
+            >
+              Hapus
+            </button>
+            <button
+              className="msg-delete-confirm-btn no"
+              onClick={() => setShowDeleteConfirm(false)}
+            >
+              Batal
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="message-bubble">

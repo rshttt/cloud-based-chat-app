@@ -72,10 +72,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
+      // Set status ke offline sebelum logout agar DB ter-update
+      const token = sessionStorage.getItem('auth_token');
+      if (token) {
+        await api('/user/update-status', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ status: 'offline' }),
+        });
+      }
       await apiPost('/logout');
     } catch {
       // ignore
     } finally {
+      // Bersihkan visible tab counter saat logout
+      localStorage.removeItem('visible_chat_tabs');
+      sessionStorage.removeItem('chat_tab_registered');
       removeToken();
       setUser(null);
     }

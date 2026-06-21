@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { apiGet, apiPost, apiPut } from '../services/api';
+import { apiGet, apiPost, apiPut, apiDelete } from '../services/api';
 import { getEcho } from '../services/echo';
 import type { Conversation, Message, User, PaginatedResponse } from '../types';
 import Sidebar from '../components/Sidebar';
@@ -214,6 +214,24 @@ export default function ChatPage() {
       }
     } catch (err) {
       console.error('Gagal mengedit pesan:', err);
+    }
+  };
+
+  // Delete message
+  const handleDeleteMessage = async (messageId: string) => {
+    try {
+      const res = await apiDelete(`/message/${messageId}/delete`);
+      if (res.success) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.message_id === messageId
+              ? { ...m, content: '', type: 'text' as const }
+              : m
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Gagal menghapus pesan:', err);
     }
   };
 
@@ -468,6 +486,7 @@ export default function ChatPage() {
           hasMore={!!nextMessagesCursor}
           onSendMessage={handleSendMessage}
           onEditMessage={handleEditMessage}
+          onDeleteMessage={handleDeleteMessage}
           onLoadMore={handleLoadMore}
           onBack={() => {
             setActiveConversation(null);
