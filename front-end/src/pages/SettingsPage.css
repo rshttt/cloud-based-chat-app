@@ -1,6 +1,8 @@
 /* ===== Settings Page ===== */
 .settings-page {
   height: 100vh;
+  height: 100dvh;
+  height: -webkit-fill-available;
   width: 100vw;
   display: flex;
   background: var(--bg-primary);
@@ -10,6 +12,8 @@
   width: 380px;
   min-width: 380px;
   height: 100vh;
+  height: 100dvh;
+  height: -webkit-fill-available;
   background: var(--bg-sidebar);
   display: flex;
   flex-direction: column;
@@ -97,6 +101,8 @@
 .settings-content {
   flex: 1;
   height: 100vh;
+  height: 100dvh;
+  height: -webkit-fill-available;
   overflow-y: auto;
   padding: var(--space-2xl) var(--space-3xl);
   max-width: 1000px;

@@ -14,6 +14,7 @@ interface SidebarProps {
   onNewChat: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  onDeleteConversation: (convId: string) => void;
 }
 
 export default function Sidebar({
@@ -27,6 +28,7 @@ export default function Sidebar({
   onNewChat,
   isCollapsed,
   onToggleCollapse,
+  onDeleteConversation,
 }: SidebarProps) {
   const navigate = useNavigate();
 
@@ -40,7 +42,7 @@ export default function Sidebar({
   };
 
   return (
-    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
+    <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${activeConversation ? 'hidden' : ''}`}>
       <div className="sidebar-header">
         {!isCollapsed && (
           <div className="sidebar-user">
@@ -129,6 +131,7 @@ export default function Sidebar({
               isActive={activeConversation?.conversation_id === conv.conversation_id}
               currentUserId={user?.user_id || ''}
               onClick={() => onSelectConversation(conv)}
+              onDelete={() => onDeleteConversation(conv.conversation_id)}
             />
           ))
         )}

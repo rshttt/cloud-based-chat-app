@@ -192,7 +192,7 @@ export default function MessageBubble({
       )}
 
       {/* Action buttons on the left of the bubble (only for sender's own messages) */}
-      {isSent && !isEditing && (
+      {isSent && !isEditing && !showDeleteConfirm && (
         <div className="msg-action-buttons">
           {isEditable && (
             <button

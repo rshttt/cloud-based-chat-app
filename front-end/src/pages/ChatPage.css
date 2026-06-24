@@ -1,6 +1,8 @@
 /* ===== Chat Page Layout ===== */
 .chat-page {
   height: 100vh;
+  height: 100dvh;
+  height: -webkit-fill-available;
   width: 100vw;
   display: flex;
   overflow: hidden;
@@ -12,6 +14,8 @@
   width: 380px;
   min-width: 380px;
   height: 100vh;
+  height: 100dvh;
+  height: -webkit-fill-available;
   background: var(--bg-sidebar);
   display: flex;
   flex-direction: column;
@@ -258,8 +262,20 @@
 }
 
 .conv-time.unread {
-  color: var(--orange);
+  color: #25D366;
   font-weight: 600;
+}
+
+.delete-conv-btn {
+  display: none !important;
+}
+
+.conversation-item:hover .delete-conv-btn {
+  display: flex !important;
+}
+
+.conversation-item:hover .conv-time {
+  display: none !important;
 }
 
 .conv-bottom-row {
@@ -279,6 +295,12 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  transition: color var(--transition-fast);
+}
+
+.conv-preview.unread {
+  color: #FFFFFF;
+  font-weight: 600;
 }
 
 /* Status check marks in conversation preview */
@@ -302,11 +324,13 @@
 }
 
 .conv-badge {
-  width: 20px;
+  min-width: 20px;
+  width: auto;
   height: 20px;
+  padding: 0 6px;
   border-radius: var(--radius-full);
-  background: var(--orange);
-  color: #fff;
+  background: #25D366;
+  color: #FFFFFF;
   font-size: 0.7rem;
   font-weight: 700;
   display: flex;
@@ -316,12 +340,33 @@
   animation: scaleIn var(--transition-fast) ease;
 }
 
+/* Collapsed sidebar unread badge dot */
+.conv-badge-collapsed-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 12px;
+  height: 12px;
+  background: #25D366;
+  border: 2px solid var(--dark);
+  border-radius: var(--radius-full);
+  z-index: 2;
+  display: none;
+  animation: scaleIn var(--transition-fast) ease;
+}
+
+.sidebar.collapsed .conv-badge-collapsed-dot {
+  display: block;
+}
+
 /* ===== Chat Panel ===== */
 .chat-panel {
   flex: 1;
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
+  height: -webkit-fill-available;
   background: var(--bg-chat);
   position: relative;
 }
@@ -600,7 +645,7 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.06);
+  background: transparent;
   color: var(--gray-500);
   display: flex;
   align-items: center;
@@ -702,11 +747,31 @@
 .msg-action-buttons {
   display: flex;
   align-items: center;
-  gap: 2px;
-  align-self: center;
+  gap: 4px;
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 8px;
+  padding: 4px 6px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-radius: var(--radius-full);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--transition-fast);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  z-index: 5;
+}
+
+/* Hover bridge to prevent losing hover between bubble and buttons */
+.msg-action-buttons::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: -10px;
+  bottom: -10px;
+  width: 16px;
 }
 
 .message-row:hover .msg-action-buttons {
@@ -719,7 +784,7 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.06);
+  background: transparent;
   color: var(--gray-500);
   display: flex;
   align-items: center;
@@ -1506,5 +1571,15 @@
 
 .sidebar.collapsed .conversation-empty svg {
   margin-bottom: 0;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleUp {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 

@@ -1,4 +1,4 @@
-import { Check, CheckCheck } from 'lucide-react';
+import { Check, CheckCheck, Trash2 } from 'lucide-react';
 import type { Conversation } from '../types';
 
 interface ConversationItemProps {
@@ -6,6 +6,7 @@ interface ConversationItemProps {
   isActive: boolean;
   currentUserId: string;
   onClick: () => void;
+  onDelete: () => void;
 }
 
 export default function ConversationItem({
@@ -13,6 +14,7 @@ export default function ConversationItem({
   isActive,
   currentUserId,
   onClick,
+  onDelete,
 }: ConversationItemProps) {
   const getInitials = (name: string) => {
     return name
@@ -96,17 +98,47 @@ export default function ConversationItem({
         ) : (
           getInitials(displayName)
         )}
+        {unread > 0 && (
+          <span className="conv-badge-collapsed-dot" />
+        )}
       </div>
 
       <div className="conv-info">
         <div className="conv-top-row">
           <span className="conv-name">{displayName}</span>
-          <span className={`conv-time ${unread > 0 ? 'unread' : ''}`}>
-            {formatTime(lastMsgTime ?? undefined)}
-          </span>
+          <div className="conv-meta-wrapper" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span className={`conv-time ${unread > 0 ? 'unread' : ''}`}>
+              {formatTime(lastMsgTime ?? undefined)}
+            </span>
+             <button
+              className="delete-conv-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              title="Hapus Percakapan"
+              style={{
+                background: 'var(--error, #EF5350)',
+                border: 'none',
+                color: '#ffffff',
+                cursor: 'pointer',
+                padding: '6px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'background 0.2s, transform 0.1s',
+                boxShadow: '0 2px 4px rgba(239, 83, 80, 0.3)',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = '#E53935')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--error, #EF5350)')}
+            >
+              <Trash2 size={12} />
+            </button>
+          </div>
         </div>
         <div className="conv-bottom-row">
-          <span className="conv-preview">
+          <span className={`conv-preview ${unread > 0 ? 'unread' : ''}`}>
             {renderStatusIcon()}
             {isMe && lastMsgContent ? 'Anda: ' : ''}{previewText}
           </span>

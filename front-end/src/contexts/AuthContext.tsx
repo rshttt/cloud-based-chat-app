@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import type { User, LoginPayload, RegisterPayload } from '../types';
 import { api, apiPost, apiGet, setToken, removeToken } from '../services/api';
+import { disconnectEcho } from '../services/echo';
 
 interface AuthContextType {
   user: User | null;
@@ -91,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Bersihkan visible tab counter saat logout
       localStorage.removeItem('visible_chat_tabs');
       sessionStorage.removeItem('chat_tab_registered');
+      disconnectEcho();
       removeToken();
       setUser(null);
     }

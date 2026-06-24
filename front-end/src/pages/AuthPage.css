@@ -1,6 +1,8 @@
 /* ===== Auth Page Split Layout ===== */
 .auth-page {
   height: 100vh;
+  height: 100dvh;
+  height: -webkit-fill-available;
   width: 100vw;
   display: flex;
   align-items: center;
@@ -34,8 +36,9 @@
   align-items: center;
   justify-content: center;
   background: #FFFFFF;
-  padding: 0 var(--space-xl);
+  padding-top: 160px;
   flex-shrink: 0;
+  overflow-y: auto;
 }
 
 /* Sliding Orange Panel Overlay */
