@@ -72,10 +72,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
+      // Set status ke offline sebelum logout agar DB ter-update
+      const token = sessionStorage.getItem('auth_token');
+      if (token) {
+        await api('/user/update-status', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ status: 'offline' }),
+        });
+      }
       await apiPost('/logout');
     } catch {
       // ignore
     } finally {
+      // Bersihkan visible tab counter saat logout
+      localStorage.removeItem('visible_chat_tabs');
+      sessionStorage.removeItem('chat_tab_registered');
       removeToken();
       setUser(null);
     }
@@ -125,10 +140,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isCurrentlyVisible) {
         const visibleCount = getCount('visible_chat_tabs');
         setCount('visible_chat_tabs', visibleCount + 1);
-        if (visibleCount === 0) {
-          setOnlineStatus('online');
-        }
       }
+    }
+
+    // Always set online when the AuthContext visibility useEffect runs and tab is visible.
+    // This resolves stale localStorage counters and guarantees the user's online status.
+    if (isCurrentlyVisible) {
+      setOnlineStatus('online');
     }
 
     const handleVisibilityChange = () => {
@@ -136,9 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState === 'visible') {
         const newCount = visibleCount + 1;
         setCount('visible_chat_tabs', newCount);
-        if (newCount === 1) {
-          setOnlineStatus('online');
-        }
+        setOnlineStatus('online');
       } else {
         const newCount = Math.max(0, visibleCount - 1);
         setCount('visible_chat_tabs', newCount);

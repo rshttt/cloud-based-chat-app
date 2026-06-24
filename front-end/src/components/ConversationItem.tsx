@@ -46,15 +46,19 @@ export default function ConversationItem({
   const isMe = conversation.latestMessage?.sender_id === currentUserId;
 
   let previewText = 'Belum ada pesan';
-  if (lastMsgContent) {
-    let msgPreview = '';
-    if (conversation.latestMessage?.type === 'image') msgPreview = '📷 Foto';
-    else if (conversation.latestMessage?.type === 'video') msgPreview = '🎥 Video';
-    else if (conversation.latestMessage?.type === 'file') msgPreview = '📎 File';
-    else if (conversation.latestMessage?.type === 'audio') msgPreview = '🎵 Audio';
-    else msgPreview = lastMsgContent;
+  if (conversation.latestMessage) {
+    if (!lastMsgContent && conversation.latestMessage.type !== 'system') {
+      previewText = '🚫 pesan dihapus';
+    } else {
+      let msgPreview = '';
+      if (conversation.latestMessage.type === 'image') msgPreview = '📷 Foto';
+      else if (conversation.latestMessage.type === 'video') msgPreview = '🎥 Video';
+      else if (conversation.latestMessage.type === 'file') msgPreview = '📎 File';
+      else if (conversation.latestMessage.type === 'audio') msgPreview = '🎵 Audio';
+      else msgPreview = lastMsgContent || '';
 
-    previewText = isMe ? msgPreview : msgPreview;
+      previewText = msgPreview;
+    }
   }
 
   const displayName = conversation.displayName || conversation.name || 'Percakapan';

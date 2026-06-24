@@ -104,6 +104,7 @@ class MessageController extends Controller
 
     /**
      * Mengubah/mengedit konten Message yang telah dikirim.
+     * Hanya bisa dilakukan dalam 10 menit setelah pesan dikirim.
      */
     public function update(UpdateRequest $request, string $message_id)
     {
@@ -111,9 +112,19 @@ class MessageController extends Controller
             $validatedData = $request->validated();
 
             $message = $request->getMessage();
+
+            // Cek apakah pesan masih dalam batas waktu 10 menit
+            $createdAt = $message->created_at;
+            $now = now();
+            $diffInMinutes = $createdAt->diffInMinutes($now);
+
+            if ($diffInMinutes > 10) {
+                return $this->errorResponse('Pesan hanya bisa diedit dalam 10 menit setelah dikirim.', 403);
+            }
             
             $message->update([
                 'content' => $validatedData['content'],
+                'is_edited' => true,
             ]);
 
             return $this->successResponse('message updated successfully', 200, [

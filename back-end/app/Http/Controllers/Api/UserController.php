@@ -287,6 +287,12 @@ class UserController extends Controller
     {
         try {
             $user = $request->user();
+
+            // Set status ke offline dan catat last_seen sebelum menghapus token
+            $user->update([
+                'status' => UserStatusType::Offline->value,
+                'last_seen' => now(),
+            ]);
     
             $user->currentAccessToken()->delete();
     

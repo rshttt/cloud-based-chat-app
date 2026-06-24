@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
  * @property string $content
  * @property string $type
  * @property bool $is_read
+ * @property bool $is_edited
  * @property \Illuminate\Support\Carbon|null $read_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -40,6 +41,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
         'content',
         'type',
         'is_read',
+        'is_edited',
         'read_at',
     ]
 )]
@@ -54,6 +56,7 @@ class Message extends Model
     {
         return [
             'is_read' => 'boolean',
+            'is_edited' => 'boolean',
             'read_at' => 'datetime',
         ];
     }

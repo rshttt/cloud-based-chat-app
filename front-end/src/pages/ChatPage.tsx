@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { apiGet, apiPost, apiPut } from '../services/api';
+import { apiGet, apiPost, apiPut, apiDelete } from '../services/api';
 import { getEcho } from '../services/echo';
 import type { Conversation, Message, User, PaginatedResponse } from '../types';
 import Sidebar from '../components/Sidebar';
@@ -100,8 +100,16 @@ export default function ChatPage() {
             const hasChanged = prev.length !== newMessages.length ||
               (prev.length > 0 && newMessages.length > 0 &&
                prev[prev.length - 1].message_id !== newMessages[newMessages.length - 1].message_id) ||
-              // Also detect is_read status changes for delivery indicators
-              prev.some((m, i) => newMessages[i] && m.is_read !== newMessages[i].is_read);
+              // Also detect edits, deletes, read status, and update timestamps
+              prev.some((m, i) => {
+                const n = newMessages[i];
+                return !n ||
+                  m.content !== n.content ||
+                  m.is_edited !== n.is_edited ||
+                  m.type !== n.type ||
+                  m.is_read !== n.is_read ||
+                  m.updated_at !== n.updated_at;
+              });
             return hasChanged ? newMessages : prev;
           });
         }
@@ -193,6 +201,45 @@ export default function ChatPage() {
   const handleLoadMore = () => {
     if (activeConversation && nextMessagesCursor) {
       fetchMessages(activeConversation.conversation_id, nextMessagesCursor);
+    }
+  };
+
+  // Edit message
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    try {
+      const res = await apiPut<{ message: Message }>(
+        `/message/${messageId}/update`,
+        { content: newContent }
+      );
+      if (res.success && res.data?.message) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.message_id === messageId
+              ? { ...m, content: newContent, is_edited: true }
+              : m
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Gagal mengedit pesan:', err);
+    }
+  };
+
+  // Delete message
+  const handleDeleteMessage = async (messageId: string) => {
+    try {
+      const res = await apiDelete(`/message/${messageId}/delete`);
+      if (res.success) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.message_id === messageId
+              ? { ...m, content: '', type: 'text' as const }
+              : m
+          )
+        );
+      }
+    } catch (err) {
+      console.error('Gagal menghapus pesan:', err);
     }
   };
 
@@ -397,6 +444,18 @@ export default function ChatPage() {
     }
   }, [conversations, activeConversation, handleSelectConversation]);
 
+  // Sync active conversation with the latest data from conversations list (e.g. status/users updates)
+  useEffect(() => {
+    if (activeConversation) {
+      const updated = conversations.find(
+        (c) => c.conversation_id === activeConversation.conversation_id
+      );
+      if (updated && updated !== activeConversation) {
+        setActiveConversation(updated);
+      }
+    }
+  }, [conversations, activeConversation]);
+
   // Polling fallback to keep data synchronized when WebSockets are unavailable (e.g. BROADCAST_CONNECTION=log)
   useEffect(() => {
     // Poll conversation list every 4 seconds
@@ -446,6 +505,8 @@ export default function ChatPage() {
           isLoading={isLoadingMessages}
           hasMore={!!nextMessagesCursor}
           onSendMessage={handleSendMessage}
+          onEditMessage={handleEditMessage}
+          onDeleteMessage={handleDeleteMessage}
           onLoadMore={handleLoadMore}
           onBack={() => {
             setActiveConversation(null);

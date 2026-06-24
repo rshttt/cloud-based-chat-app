@@ -55,6 +55,7 @@ export interface Message {
   content: string;
   type: 'text' | 'image' | 'video' | 'file' | 'audio' | 'system';
   is_read: boolean;
+  is_edited: boolean;
   read_at: string | null;
   created_at: string;
   updated_at: string;
