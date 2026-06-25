@@ -54,6 +54,7 @@ export default function MessageBubble({
       setEditContent(message.content);
       return;
     }
+    localStorage.setItem(`edited_${message.message_id}`, 'true');
     onEditMessage?.(message.message_id, editContent.trim());
     setIsEditing(false);
   };
@@ -67,6 +68,28 @@ export default function MessageBubble({
       setIsEditing(false);
       setEditContent(message.content);
     }
+  };
+
+  const isMessageEdited = () => {
+    if (message.is_edited) return true;
+    if (!message.created_at || !message.updated_at) return false;
+    const created = new Date(message.created_at).getTime();
+    const updated = new Date(message.updated_at).getTime();
+    
+    // If no time difference between created and updated, it wasn't edited
+    if (Math.abs(updated - created) <= 2000) return false;
+    
+    // If the message is read, check if the update was just the read receipt
+    if (message.read_at) {
+      const readAt = new Date(message.read_at).getTime();
+      // If updated_at is virtually identical to read_at, it's a read receipt update
+      if (Math.abs(updated - readAt) <= 2000) {
+        // Return true only if we have local record that we edited it
+        return localStorage.getItem(`edited_${message.message_id}`) === 'true';
+      }
+    }
+    
+    return true;
   };
 
   // Deleted message
@@ -240,18 +263,33 @@ export default function MessageBubble({
         </div>
       )}
 
-      <div className="message-bubble">
-        {showSenderName && !isSent && message.user?.username && (
-          <div className="msg-sender-name">{message.user.username}</div>
-        )}
-        {renderContent()}
-        <div className="msg-meta">
-          {message.is_edited && (
-            <span className="msg-edited-label">diedit</span>
+      <div className="msg-bubble-container" style={{ display: 'flex', flexDirection: 'column', alignItems: isSent ? 'flex-end' : 'flex-start', maxWidth: '100%' }}>
+        <div className="message-bubble">
+          {showSenderName && !isSent && message.user?.username && (
+            <div className="msg-sender-name">{message.user.username}</div>
           )}
-          <span className="msg-time">{formatTime(message.created_at)}</span>
-          {getStatusIndicator()}
+          {renderContent()}
+          <div className="msg-meta">
+            <span className="msg-time">{formatTime(message.created_at)}</span>
+            {getStatusIndicator()}
+          </div>
         </div>
+        {isMessageEdited() && (
+          <span
+            className="msg-edited-below"
+            style={{
+              fontSize: '0.65rem',
+              fontStyle: 'italic',
+              opacity: 0.6,
+              color: isSent ? 'rgba(255, 255, 255, 0.7)' : 'var(--gray-500, #888)',
+              marginTop: '2px',
+              padding: '0 4px',
+              alignSelf: isSent ? 'flex-end' : 'flex-start'
+            }}
+          >
+            edited
+          </span>
+        )}
       </div>
     </div>
   );
