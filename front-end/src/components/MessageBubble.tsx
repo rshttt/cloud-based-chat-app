@@ -71,7 +71,12 @@ export default function MessageBubble({
   };
 
   const isMessageEdited = () => {
+    // 1. Check local storage cache first
+    if (localStorage.getItem(`edited_${message.message_id}`) === 'true') return true;
+
+    // 2. Check backend flag if exists
     if (message.is_edited) return true;
+
     if (!message.created_at || !message.updated_at) return false;
     const created = new Date(message.created_at).getTime();
     const updated = new Date(message.updated_at).getTime();
@@ -79,17 +84,22 @@ export default function MessageBubble({
     // If no time difference between created and updated, it wasn't edited
     if (Math.abs(updated - created) <= 2000) return false;
     
-    // If the message is read, check if the update was just the read receipt
-    if (message.read_at) {
-      const readAt = new Date(message.read_at).getTime();
-      // If updated_at is virtually identical to read_at, it's a read receipt update
-      if (Math.abs(updated - readAt) <= 2000) {
-        // Return true only if we have local record that we edited it
-        return localStorage.getItem(`edited_${message.message_id}`) === 'true';
-      }
+    // If the message is not read yet, and updated_at differs from created_at,
+    // it was edited! Cache this in localStorage so it persists after it is read.
+    if (!message.read_at) {
+      localStorage.setItem(`edited_${message.message_id}`, 'true');
+      return true;
     }
     
-    return true;
+    // If the message is already read, check if the update was just the read receipt
+    const readAt = new Date(message.read_at).getTime();
+    if (Math.abs(updated - readAt) > 2000) {
+      // If updated_at is different from read_at, it was edited after being read
+      localStorage.setItem(`edited_${message.message_id}`, 'true');
+      return true;
+    }
+    
+    return false;
   };
 
   // Deleted message
@@ -281,7 +291,7 @@ export default function MessageBubble({
               fontSize: '0.65rem',
               fontStyle: 'italic',
               opacity: 0.6,
-              color: isSent ? 'rgba(255, 255, 255, 0.7)' : 'var(--gray-500, #888)',
+              color: 'var(--gray-500, #888)',
               marginTop: '2px',
               padding: '0 4px',
               alignSelf: isSent ? 'flex-end' : 'flex-start'
