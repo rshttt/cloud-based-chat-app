@@ -124,7 +124,7 @@ class MessageController extends Controller
             
             $message->update([
                 'content' => $validatedData['content'],
-                'is_edited' => true,
+                // 'is_edited' => true,
             ]);
 
             return $this->successResponse('message updated successfully', 200, [
