@@ -104,8 +104,6 @@ graph LR
 
 ### 4. Analisis Multi-Cloud (Kelebihan & Solusi Tantangan)
 
-> **Penting:** Bagian ini menunjukkan pemahaman mendalam tentang arsitektur Cloud Computing (Multi-Cloud).
-
 #### 🟢 Kelebihan Desain Ini
 1.  **Separation of Concerns:** Beban komputasi aplikasi (Railway) terpisah secara fisik dengan beban penyimpanan data (Alibaba Cloud). Kegagalan pada web server tidak akan merusak integritas database.
 2.  **Scalability:** Railway memudahkan auto-scaling backend dan websocket server secara cepat, sementara PolarDB RDS di Alibaba Cloud bisa di-scale up (RAM/CPU) secara independen tanpa downtime.
@@ -113,8 +111,8 @@ graph LR
 
 #### ⚠️ Tantangan Utama & Solusinya
 *   **Cross-Cloud Latency (Tantangan Utama):**
-    *   *Masalah:* Railway dan Alibaba Cloud adalah provider yang berbeda. Jika container Railway Anda berjalan di region Amerika Serikat (US-West), sedangkan PolarDB RDS Anda berada di Jakarta (ap-southeast-5), setiap query database dari backend ke database akan memakan waktu sekitar **150ms - 200ms**. Hal ini akan membuat aplikasi terasa lambat.
-    *   *Solusi:* **Dekatkan Region!** Pastikan Anda men-deploy backend Railway pada region yang terdekat dengan database Alibaba Cloud Anda (misal: Railway Singapore/Tokyo, dan RDS Alibaba Cloud di Singapore/Jakarta).
+    *   *Masalah:* Railway dan Alibaba Cloud adalah provider yang berbeda. Jika container Railway berjalan di region yang berbeda dengan PolarDB RDS, setiap query database dari backend ke database akan memakan waktu sekitar **150ms - 200ms**. Hal ini akan membuat aplikasi terasa lambat.
+    *   *Solusi:* Pastikan men-deploy backend Railway pada region yang terdekat dengan database Alibaba Cloud.
 *   **Database Security (Akses Lintas Cloud):**
     *   *Masalah:* Database diletakkan di Alibaba Cloud, namun harus bisa diakses oleh backend Railway.
-    *   *Solusi:* Jangan pernah membuka database ke publik (`0.0.0.0/0`). Gunakan fitur **Whitelisting IP** di Alibaba Cloud RDS untuk hanya menerima koneksi dari IP Static outbound milik Railway, dan aktifkan **SSL/TLS Connection** pada konfigurasi database Laravel (`DB_SSLMODE=require`).
+    *   *Solusi:* Jangan membuka database ke publik (`0.0.0.0/0`). Gunakan fitur **Whitelisting IP** di Alibaba Cloud RDS untuk hanya menerima koneksi dari IP Static outbound milik Railway, dan aktifkan **SSL/TLS Connection** pada konfigurasi database Laravel (`DB_SSLMODE=require`).
