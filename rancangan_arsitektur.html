@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Rancangan Arsitektur Aplikasi Chat Berbasis Cloud</title>
+    <!-- Library untuk membaca markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Library untuk merender diagram mermaid (Versi 9 dijamin stabil di browser biasa) -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@9/dist/mermaid.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; padding: 40px; max-width: 900px; margin: 0 auto; color: #24292e; background-color: #ffffff; }
+        h1, h2, h3 { border-bottom: 1px solid #eaecef; padding-bottom: 0.3em; margin-top: 1.5em; }
+        code { background-color: #f6f8fa; padding: 0.2em 0.4em; border-radius: 3px; font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace; font-size: 85%; }
+        pre { background-color: #f6f8fa; padding: 16px; border-radius: 6px; overflow: auto; }
+        .mermaid { text-align: center; margin: 30px 0; display: flex; justify-content: center; }
+        /* Memaksa warna teks header container mermaid menjadi putih agar kontras */
+        .mermaid .cluster-label text, .mermaid .cluster-label span { fill: #ffffff !important; color: #ffffff !important; font-weight: bold; }
+        blockquote { border-left: 4px solid #dfe2e5; padding: 0 1em; color: #6a737d; margin: 0; margin-bottom: 16px; }
+        .alert { padding: 15px; margin-bottom: 20px; border: 1px solid transparent; border-radius: 4px; }
+        .alert-info { color: #31708f; background-color: #d9edf7; border-color: #bce8f1; border-left: 5px solid #31708f; }
+        ul { padding-left: 2em; }
+        li { margin-bottom: 0.25em; }
+        
+        /* Agar hasil print PDF rapi */
+        @media print {
+            body { padding: 0; max-width: 100%; }
+            .mermaid { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div id="content"></div>
+
+    <!-- Data markdown mentah disembunyikan di sini agar bisa dibaca script -->
+    <script type="text/markdown" id="md-source">
+# Rancangan Arsitektur Aplikasi Chat Berbasis Cloud
+**Railway (Web Service) & Alibaba Cloud (Database)**
+
+Dokumen ini berisi rancangan arsitektur, diagram alur, dan poin penting untuk presentasi mengenai integrasi antara **Railway** (sebagai penyedia Web Service/PaaS) dan **Alibaba Cloud** (sebagai penyedia Managed Database).
+
+---
+
+## 1. Diagram Arsitektur (Mermaid)
+
+Berikut adalah visualisasi aliran data dan hubungan antar komponen dalam sistem chat Anda:
+
+```mermaid
+graph LR
+    %% Node Definitions
+    User(("Client / User<br>(Browser/Mobile)"))
+    
+    subgraph Railway_Cloud ["Railway PaaS (App Environment)"]
+        FE["React Frontend<br>(Vite Static/SPA Host)"]
+        BE["Laravel Backend API<br>(PHP 8.4)"]
+        WS["Laravel Reverb<br>(Websocket Server)"]
+    end
+    
+    subgraph Alibaba_Cloud ["Alibaba Cloud (Data Environment)"]
+        DB[("PolarDB RDS<br>(Managed MySQL/Postgres)")]
+    end
+    
+    subgraph Google_Cloud ["Google Cloud Platform"]
+        GCS["Google Cloud Storage<br>(Media & Avatar Assets)"]
+    end
+
+    %% Connection Lines
+    User -->|1. Akses UI / HTTPS| FE
+    User -->|2. Request API / REST HTTPS| BE
+    User <-->|3. Real-Time Chat / WebSockets| WS
+    
+    BE -->|4. Query Data / TCP Port 3306/5432| DB
+    BE -->|5. Upload/Retrieve File| GCS
+    User -->|6. Load Media Assets Direct| GCS
+    
+    %% Style adjustments for Nodes
+    classDef railway fill:#2b223b,stroke:#e93d82,stroke-width:2px,color:#fff;
+    classDef alibaba fill:#ff6a00,stroke:#ff3b00,stroke-width:2px,color:#fff;
+    classDef gcp fill:#4285F4,stroke:#34A853,stroke-width:2px,color:#fff;
+    classDef client fill:#333,stroke:#666,stroke-width:2px,color:#fff;
+    
+    class FE,BE,WS railway;
+    class DB alibaba;
+    class GCS gcp;
+    class User client;
+
+    %% Style adjustments for Subgraph Containers to prevent text overlay
+    style Railway_Cloud fill:#4b5563,stroke:#e93d82,stroke-width:1px,color:#fff
+    style Alibaba_Cloud fill:#4b5563,stroke:#ff6a00,stroke-width:1px,color:#fff
+    style Google_Cloud fill:#4b5563,stroke:#4285F4,stroke-width:1px,color:#fff
+```
+
+---
+
+## 2. Deskripsi Komponen Arsitektur (Bahan Slide)
+
+### A. Presentation Layer (Frontend)
+*   **Teknologi:** React (Vite) + TypeScript.
+*   **Hosting:** **Railway (Static / Web Service)**.
+*   **Fungsi:** 
+    *   Merender antarmuka pengguna (UI) aplikasi chat secara responsif.
+    *   Mengelola state aplikasi di sisi client.
+    *   Melakukan koneksi real-time ke WebSocket server menggunakan library `laravel-echo` dan `pusher-js`.
+
+### B. Application & Real-Time Layer (Backend)
+*   **Teknologi:** Laravel 13 (PHP 8.4) & Laravel Reverb.
+*   **Hosting:** **Railway (Web Service + Background Workers)**.
+*   **Fungsi:**
+    *   **REST API:** Menangani autentikasi (Laravel Sanctum), manajemen user, pembuatan room chat, dan bisnis logik lainnya.
+    *   **Laravel Reverb:** Server WebSocket bawaan Laravel yang berjalan di background untuk menghantarkan pesan chat secara instan (real-time) tanpa bergantung pada pihak ketiga seperti Pusher.
+
+### C. Database Layer (Data Store)
+*   **Teknologi:** **Alibaba Cloud PolarDB RDS** (MySQL atau PostgreSQL).
+*   **Hosting:** Alibaba Cloud.
+*   **Fungsi:**
+    *   Menyimpan data persisten seperti informasi akun pengguna, riwayat pesan, metadata grup/room chat, dan konfigurasi aplikasi.
+    *   Menjamin ketersediaan tinggi (*High Availability*), keamanan data melalui backup otomatis, dan performa tinggi sebagai *Managed Database Service*.
+
+### D. Storage Layer (Object Storage - Rencana Produksi)
+*   **Teknologi:** **Google Cloud Storage (GCS)**.
+*   **Status Implementasi:**
+    *   **Di Sisi Kode:** Kode program backend Laravel *sudah diimplementasikan* menggunakan paket `spatie/laravel-google-cloud-storage`.
+    *   **Di Sisi Infrastruktur:** Akun dan bucket GCS *belum di-setup* (belum aktif). Namun secara sistem, aplikasi sudah siap migrasi ke GCS hanya dengan mengisi kredensial pada `.env`.
+*   **Fungsi (Jika GCS Aktif):**
+    *   Menyimpan file media, gambar, dokumen, dan foto avatar secara tersentralisasi pada cloud storage agar tidak membebani server aplikasi.
+
+---
+
+## 3. Alur Komunikasi & Aliran Data (Data Flow)
+
+1.  **Akses Aplikasi:** User membuka browser dan mengakses URL frontend yang di-hosting di Railway. Browser mengunduh aset statis (HTML, JS, CSS).
+2.  **Autentikasi & API Call:** User login/register. Request dikirim ke Laravel API di Railway melalui protokol HTTPS. Backend memproses data dan memvalidasinya ke **Alibaba Cloud PolarDB RDS**.
+3.  **Koneksi Real-time:** Setelah login, client membuka koneksi WebSocket persisten (WSS) ke **Laravel Reverb** (yang juga berjalan di Railway).
+4.  **Pengiriman Pesan (Chat Flow):**
+    *   User A mengirim pesan melalui REST API ke Laravel Backend.
+    *   Laravel menyimpan pesan ke **Alibaba Cloud PolarDB RDS** dan (jika ada lampiran gambar) mengunggahnya ke **GCS** *(saat ini akun GCS belum di-setup)*.
+    *   Setelah sukses disimpan, Laravel memicu event broadcast.
+    *   **Laravel Reverb** mendorong (push) pesan tersebut secara real-time melalui WebSocket ke User B yang sedang aktif.
+
+---
+
+## 4. Poin Analisis untuk Presentasi (Kelebihan & Solusi Tantangan)
+
+<div class="alert alert-info">
+<strong>Penting:</strong> Dua poin ini sangat penting dipresentasikan karena menunjukkan pemahaman mendalam tentang Cloud Computing (Multi-Cloud Architecture).
+</div>
+
+### 🟢 Kelebihan Desain Ini
+1.  **Separation of Concerns:** Beban komputasi aplikasi (Railway) terpisah secara fisik dengan beban penyimpanan data (Alibaba Cloud). Kegagalan pada web server tidak akan merusak integritas database.
+2.  **Scalability:** Railway memudahkan auto-scaling backend dan websocket server secara cepat, sementara PolarDB RDS di Alibaba Cloud bisa di-scale up (RAM/CPU) secara independen tanpa downtime.
+3.  **Cost Efficiency:** Menggunakan database lokal/development di Railway bisa membatasi resource, sementara memindahkannya ke PolarDB RDS memberikan performa enterprise dengan harga terkontrol.
+
+### ⚠️ Tantangan Utama & Solusinya (Critical Discussion)
+*   **Cross-Cloud Latency (Tantangan Utama):**
+    *   *Masalah:* Railway dan Alibaba Cloud adalah provider yang berbeda. Jika container Railway Anda berjalan di region Amerika Serikat (US-West), sedangkan PolarDB RDS Anda berada di Jakarta (ap-southeast-5), setiap query database dari backend ke database akan memakan waktu sekitar **150ms - 200ms**. Hal ini akan membuat aplikasi terasa lambat.
+    *   *Solusi:* **Dekatkan Region!** Pastikan Anda men-deploy backend Railway pada region yang terdekat dengan database Alibaba Cloud Anda (misal: Railway Singapore/Tokyo, dan RDS Alibaba Cloud di Singapore/Jakarta).
+*   **Database Security (Akses Lintas Cloud):**
+    *   *Masalah:* Database diletakkan di Alibaba Cloud, namun harus bisa diakses oleh backend Railway.
+    *   *Solusi:* Jangan pernah membuka database ke publik (`0.0.0.0/0`). Gunakan fitur **Whitelisting IP** di Alibaba Cloud RDS untuk hanya menerima koneksi dari IP Static outbound milik Railway, dan aktifkan **SSL/TLS Connection** pada konfigurasi database Laravel (`DB_SSLMODE=require`).
+    </script>
+
+    <script>
+        // Mengambil teks markdown dari elemen <script> di atas
+        const markdownText = document.getElementById('md-source').textContent;
+        
+        // Mem-parsing Markdown menjadi HTML dasar
+        document.getElementById('content').innerHTML = marked.parse(markdownText);
+        
+        // Mencari semua blok kode yang berisi mermaid
+        document.querySelectorAll('code.language-mermaid').forEach(function(block) {
+            const div = document.createElement('div');
+            div.className = 'mermaid';
+            div.textContent = block.textContent; // Pindahkan teks kodenya
+            // Ganti elemen <pre> pembungkus kode dengan <div> mermaid
+            if (block.parentNode.tagName.toLowerCase() === 'pre') {
+                block.parentNode.replaceWith(div);
+            }
+        });
+        
+        // Menjalankan inisialisasi library diagram Mermaid agar gambarnya muncul
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+</body>
+</html>
