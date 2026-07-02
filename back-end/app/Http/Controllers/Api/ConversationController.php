@@ -155,7 +155,7 @@ class ConversationController extends Controller
     public function show(PreventIDORRequest $request, string $conversation_id)
     {
         try {
-            $conversation = $request->getConversation();
+            $conversation = $request->getConversation()->load(['latestMessage', 'users']);
 
             return $this->successResponse('conversation retrieved successfully', 200, [
                 'conversation' => $conversation,

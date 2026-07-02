@@ -48,14 +48,7 @@ class StoreRequest extends PreventIDORRequest
      */
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
-            if (
-                (string) $this->type === (string) MessageType::System->value
-                && (string) $this->user()->role !== (string) UserRoleType::Admin->value
-            ) {
-                $validator->errors()->add('type', 'Hanya admin yang boleh mengirim pesan bertipe system.');
-            }
-        });
+        // Allow system messages to be created by participants for group events
     }
 
     /**
