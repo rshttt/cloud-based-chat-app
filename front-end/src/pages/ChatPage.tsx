@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { usePreferences } from '../contexts/PreferencesContext';
 import { apiGet, apiPost, apiPut, apiDelete } from '../services/api';
 import { getEcho, disconnectEcho } from '../services/echo';
 import type { Conversation, Message, User, PaginatedResponse } from '../types';
@@ -7,10 +8,12 @@ import Sidebar from '../components/Sidebar';
 import ChatPanel from '../components/ChatPanel';
 import EmptyChat from '../components/EmptyChat';
 import NewChatModal from '../components/NewChatModal';
+import PopUpModal from '../components/modals/PopUpModal';
 import './ChatPage.css';
 
 export default function ChatPage() {
   const { user } = useAuth();
+  const { t } = usePreferences();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -28,6 +31,16 @@ export default function ChatPage() {
     }
   });
   const [deletingConversationId, setDeletingConversationId] = useState<string | null>(null);
+  const [kickingMember, setKickingMember] = useState<{ userId: string; username: string } | null>(null);
+  const [leavingGroupConversationId, setLeavingGroupConversationId] = useState<string | null>(null);
+  const [archivedConversations, setArchivedConversations] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('archived_conversations') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [sidebarTab, setSidebarTab] = useState<'active' | 'archived'>('active');
   const subscribedChannels = useRef<Set<string>>(new Set());
   const userRef = useRef(user);
   const activeConversationRef = useRef(activeConversation);
@@ -374,6 +387,25 @@ export default function ChatPage() {
     setDeletingConversationId(null);
   }, []);
 
+  const handleArchiveConversation = useCallback((convId: string) => {
+    setArchivedConversations((prev) => {
+      const isArchived = !!prev[convId];
+      const updated = { ...prev };
+      if (isArchived) {
+        delete updated[convId];
+      } else {
+        updated[convId] = true;
+        // If active conversation is archived, clear active conversation
+        if (activeConversationRef.current?.conversation_id === convId) {
+          setActiveConversation(null);
+          sessionStorage.removeItem('active_conversation_id');
+        }
+      }
+      localStorage.setItem('archived_conversations', JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
   // Create new conversation
   const handleCreateConversation = async (
     type: 'direct' | 'group',
@@ -433,6 +465,89 @@ export default function ChatPage() {
     }
   };
 
+  // Add member to group
+  const handleAddMember = async (userId: string, username: string) => {
+    if (!activeConversation) return;
+    try {
+      const res = await apiPost(`/participant/${activeConversation.conversation_id}/${userId}/add-member`, {});
+      if (res.success) {
+        // Send system message
+        await handleSendMessage(`${username} ditambahkan ke grup oleh ${user?.username}`, 'system');
+
+        // Fetch latest conversation details (including users) to sync
+        const updatedConvRes = await apiGet<{ conversation: Conversation }>(`/conversation/${activeConversation.conversation_id}`);
+        if (updatedConvRes.success && updatedConvRes.data?.conversation) {
+          const enriched = enrichConversation(updatedConvRes.data.conversation, user!);
+          setActiveConversation(enriched);
+          setConversations(prev => prev.map(c => c.conversation_id === enriched.conversation_id ? enriched : c));
+        }
+      } else {
+        alert(res.message || 'Gagal menambahkan anggota.');
+      }
+    } catch (err) {
+      console.error('Gagal menambahkan anggota:', err);
+      alert('Terjadi kesalahan saat menambahkan anggota.');
+    }
+  };
+
+  // Kick member from group (sets state to trigger modal)
+  const handleKickMember = (userId: string, username: string) => {
+    setKickingMember({ userId, username });
+  };
+
+  const confirmKickMember = async (userId: string, username: string) => {
+    if (!activeConversation) return;
+    try {
+      const res = await apiDelete(`/participant/${activeConversation.conversation_id}/${userId}/kick-admin`);
+      if (res.success) {
+        // Send system message
+        await handleSendMessage(`${username} dikeluarkan dari grup oleh ${user?.username}`, 'system');
+
+        // Fetch latest conversation details (including users) to sync
+        const updatedConvRes = await apiGet<{ conversation: Conversation }>(`/conversation/${activeConversation.conversation_id}`);
+        if (updatedConvRes.success && updatedConvRes.data?.conversation) {
+          const enriched = enrichConversation(updatedConvRes.data.conversation, user!);
+          setActiveConversation(enriched);
+          setConversations(prev => prev.map(c => c.conversation_id === enriched.conversation_id ? enriched : c));
+        }
+      } else {
+        alert(res.message || 'Gagal mengeluarkan anggota.');
+      }
+    } catch (err) {
+      console.error('Gagal mengeluarkan anggota:', err);
+      alert('Terjadi kesalahan saat mengeluarkan anggota.');
+    }
+  };
+
+  // Leave group (sets state to trigger modal)
+  const handleLeaveGroup = () => {
+    if (activeConversation) {
+      setLeavingGroupConversationId(activeConversation.conversation_id);
+    }
+  };
+
+  const confirmLeaveGroup = async () => {
+    if (!activeConversation) return;
+    try {
+      // Send system message first so other participants can see it
+      await handleSendMessage(`${user?.username} keluar dari grup`, 'system');
+
+      const res = await apiDelete(`/participant/${activeConversation.conversation_id}/leave`);
+      if (res.success) {
+        // Remove from local list and active
+        const leftConvId = activeConversation.conversation_id;
+        setActiveConversation(null);
+        sessionStorage.removeItem('active_conversation_id');
+        setConversations(prev => prev.filter(c => c.conversation_id !== leftConvId));
+      } else {
+        alert(res.message || 'Gagal keluar dari grup.');
+      }
+    } catch (err) {
+      console.error('Gagal keluar dari grup:', err);
+      alert('Terjadi kesalahan saat keluar dari grup.');
+    }
+  };
+
   // Setup WebSocket listeners
   useEffect(() => {
     if (!userRef.current || conversations.length === 0) return;
@@ -450,6 +565,41 @@ export default function ChatPage() {
           const newMsg = event.message;
           const activeId = activeConversationRef.current?.conversation_id;
           const isActive = !!activeId && newMsg.conversation_id === activeId;
+
+          // Handle real-time membership changes via system messages
+          if (newMsg.type === 'system') {
+            const isMembershipChange =
+              newMsg.content.includes('ditambahkan ke grup') ||
+              newMsg.content.includes('dikeluarkan dari grup') ||
+              newMsg.content.includes('keluar dari grup');
+            
+            if (isMembershipChange) {
+              const isKickMe = newMsg.content.startsWith(`${userRef.current?.username} dikeluarkan`);
+              const isLeaveMe = newMsg.content.startsWith(`${userRef.current?.username} keluar`);
+              if (isKickMe || isLeaveMe) {
+                if (activeConversationRef.current?.conversation_id === newMsg.conversation_id) {
+                  setActiveConversation(null);
+                  sessionStorage.removeItem('active_conversation_id');
+                }
+                setConversations(prev => prev.filter(c => c.conversation_id !== newMsg.conversation_id));
+                alert(isKickMe ? 'Anda telah dikeluarkan dari grup.' : 'Anda telah keluar dari grup.');
+                return;
+              }
+
+              // Re-fetch conversation details to sync users/participants list
+              apiGet<{ conversation: Conversation }>(`/conversation/${newMsg.conversation_id}`)
+                .then(updatedRes => {
+                  if (updatedRes.success && updatedRes.data?.conversation) {
+                    const enriched = enrichConversation(updatedRes.data.conversation, userRef.current!);
+                    if (activeConversationRef.current?.conversation_id === newMsg.conversation_id) {
+                      setActiveConversation(enriched);
+                    }
+                    setConversations(prev => prev.map(c => c.conversation_id === enriched.conversation_id ? enriched : c));
+                  }
+                })
+                .catch(() => {});
+            }
+          }
 
           // Add message to current chat if active
           if (isActive) {
@@ -681,9 +831,14 @@ export default function ChatPage() {
           return false;
         }
       }
+      // Filter based on archived tab
+      const isArchived = !!archivedConversations[conv.conversation_id];
+      if (sidebarTab === 'active' && isArchived) return false;
+      if (sidebarTab === 'archived' && !isArchived) return false;
+
       return true;
     });
-  }, [conversationsWithClearedActive, searchQuery, deletedConversations]);
+  }, [conversationsWithClearedActive, searchQuery, deletedConversations, archivedConversations, sidebarTab]);
 
   return (
     <div className="chat-page">
@@ -699,6 +854,10 @@ export default function ChatPage() {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onDeleteConversation={handleDeleteConversation}
+        onArchiveConversation={handleArchiveConversation}
+        archivedConversationIds={archivedConversations}
+        sidebarTab={sidebarTab}
+        onTabChange={setSidebarTab}
       />
 
       {activeConversation ? (
@@ -716,6 +875,9 @@ export default function ChatPage() {
             setActiveConversation(null);
             sessionStorage.removeItem('active_conversation_id');
           }}
+          onAddMember={handleAddMember}
+          onKickMember={handleKickMember}
+          onLeaveGroup={handleLeaveGroup}
         />
       ) : (
         <EmptyChat />
@@ -728,81 +890,59 @@ export default function ChatPage() {
           onCreate={handleCreateConversation}
         />
       )}
+      <PopUpModal
+        isOpen={!!deletingConversationId}
+        title={t('delete_conv_title')}
+        description={t('delete_conv_desc')}
+        confirmText={t('btn_delete')}
+        cancelText={t('btn_cancel')}
+        onConfirm={confirmDeleteConversation}
+        onCancel={cancelDeleteConversation}
+        isDanger={true}
+      />
 
-      {deletingConversationId && (
-        <div className="custom-modal-backdrop" style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100vw',
-          height: '100vh',
-          background: 'rgba(34, 34, 34, 0.6)',
-          backdropFilter: 'blur(4px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          animation: 'fadeIn 0.2s ease-out'
-        }}>
-          <div className="custom-confirm-card" style={{
-            background: 'var(--bg-secondary, #FDF8EE)',
-            border: '1px solid var(--border-light, #F5E7C6)',
-            borderRadius: 'var(--radius-lg, 16px)',
-            padding: '24px',
-            width: '90%',
-            maxWidth: '400px',
-            boxShadow: 'var(--shadow-lg)',
-            textAlign: 'center',
-            animation: 'scaleUp 0.2s ease-out'
-          }}>
-            <h3 style={{ margin: '0 0 12px 0', color: 'var(--text-primary, #222222)', fontSize: '1.25rem', fontFamily: 'inherit', fontWeight: '700' }}>Hapus Percakapan?</h3>
-            <p style={{ margin: '0 0 24px 0', color: 'var(--text-secondary, #616161)', fontSize: '0.95rem', lineHeight: '1.5', fontFamily: 'inherit' }}>
-              Apakah Anda yakin ingin menghapus percakapan ini dari daftar obrolan Anda? (Pesan di server tidak akan terhapus).
-            </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-              <button
-                onClick={cancelDeleteConversation}
-                className="modal-btn secondary"
-                style={{
-                  padding: '10px 20px',
-                  borderRadius: 'var(--radius-sm, 6px)',
-                  border: '1px solid var(--border-medium, #E0E0E0)',
-                  background: '#ffffff',
-                  color: 'var(--text-primary, #222222)',
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  fontWeight: '600',
-                  transition: 'background 0.2s'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--gray-100, #F5F5F5)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = '#ffffff'}
-              >
-                Batal
-              </button>
-              <button
-                onClick={confirmDeleteConversation}
-                className="modal-btn danger"
-                style={{
-                  padding: '10px 20px',
-                  borderRadius: 'var(--radius-sm, 6px)',
-                  border: 'none',
-                  background: 'var(--error, #EF5350)',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  fontWeight: '600',
-                  boxShadow: '0 4px 12px rgba(239, 83, 80, 0.3)',
-                  transition: 'background 0.2s'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = '#E53935'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'var(--error, #EF5350)'}
-              >
-                Hapus
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PopUpModal
+        isOpen={!!kickingMember}
+        title={t('kick_member_title')}
+        description={
+          kickingMember ? (
+            <>
+              {t('kick_member_desc').replace('anggota ini', kickingMember.username).replace('this member', kickingMember.username)}
+            </>
+          ) : (
+            ''
+          )
+        }
+        confirmText={t('btn_kick')}
+        cancelText={t('btn_cancel')}
+        onConfirm={() => {
+          if (kickingMember) {
+            const { userId, username } = kickingMember;
+            setKickingMember(null);
+            confirmKickMember(userId, username);
+          }
+        }}
+        onCancel={() => setKickingMember(null)}
+        isDanger={true}
+      />
+
+      <PopUpModal
+        isOpen={!!leavingGroupConversationId}
+        title={t('leave_group_title')}
+        description={
+          <>
+            {t('leave_group_desc').replace('grup ini', `grup ${activeConversation?.name || 'ini'}`).replace('this group', `the group ${activeConversation?.name || 'this group'}`)}
+          </>
+        }
+        confirmText={t('btn_leave')}
+        cancelText={t('btn_cancel')}
+        onConfirm={() => {
+          setLeavingGroupConversationId(null);
+          confirmLeaveGroup();
+        }}
+        onCancel={() => setLeavingGroupConversationId(null)}
+        isDanger={true}
+      />
     </div>
   );
 }

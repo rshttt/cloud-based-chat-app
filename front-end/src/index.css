@@ -22,6 +22,7 @@
   --dark: #222222;
   --dark-light: #333333;
   --dark-lighter: #444444;
+  --avatar-text: var(--dark);
 
   /* Neutral Palette */
   --gray-50: #FAFAFA;
@@ -48,6 +49,7 @@
   --bg-sidebar: var(--dark);
   --bg-chat: var(--cream);
   --bg-input: #FFFFFF;
+  --bg-card: #FFFFFF;
   --bg-bubble-sent: var(--orange);
   --bg-bubble-received: #FFFFFF;
   --bg-hover: rgba(255, 109, 31, 0.06);
@@ -94,6 +96,72 @@
 
   /* Font */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ===== Themes ===== */
+
+/* Light Theme (Default Cream Theme) */
+body.theme-light {
+  --bg-primary: var(--cream);
+  --bg-secondary: var(--cream-light);
+  --bg-sidebar: var(--dark);
+  --bg-chat: var(--cream);
+  --bg-input: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-bubble-sent: var(--orange);
+  --bg-bubble-received: #FFFFFF;
+  --bg-hover: rgba(255, 109, 31, 0.06);
+
+  --text-primary: var(--dark);
+  --text-secondary: var(--gray-600);
+  --text-light: var(--gray-500);
+  --text-inverse: #FFFFFF;
+  --text-sidebar: var(--cream);
+  --text-sidebar-secondary: var(--beige-dark);
+
+  --border-light: var(--beige);
+  --border-medium: var(--gray-300);
+}
+
+/* Dark Theme (Orange WhatsApp Theme) */
+body.theme-dark {
+  --bg-primary: #0b141a;
+  --bg-secondary: #202c33;
+  --bg-sidebar: #111b21;
+  --bg-chat: #0b141a;
+  --bg-input: #2a3942;
+  --bg-card: #222e35;
+  --bg-bubble-sent: var(--orange);
+  --bg-bubble-received: #202c33;
+  --bg-hover: #2a3942;
+
+  --text-primary: #e9edef;
+  --text-secondary: #8696a0;
+  --text-light: #667781;
+  --text-inverse: #0b141a;
+  --text-sidebar: #e9edef;
+  --text-sidebar-secondary: #8696a0;
+
+  --border-light: #2f3e46;
+  --border-medium: #3d4e57;
+
+  /* Override gray shades for settings forms and details */
+  --gray-50: #0b141a;
+  --gray-100: #111b21;
+  --gray-200: #202c33;
+  --gray-300: #2a3942;
+  --gray-400: #667781;
+  --gray-500: #8696a0;
+  --gray-600: #a6b4be;
+  --gray-700: #e9edef;
+
+  /* Theme-specific accent overrides for auth page / general pages */
+  --cream: #0b141a;
+  --cream-light: #111b21;
+  --beige: #F5E7C6;
+  --beige-dark: #E8D5A8;
+  --dark: #e9edef;
+  --avatar-text: #222222;
 }
 
 html {

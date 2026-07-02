@@ -11,6 +11,11 @@ export interface User {
   setting?: UserSetting;
   participants?: Participant[];
   messages?: Message[];
+  pivot?: {
+    conversation_id?: string;
+    user_id?: string;
+    role: 'admin' | 'member';
+  };
 }
 
 export interface UserSetting {

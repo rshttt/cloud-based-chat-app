@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Camera, Save, LogOut } from 'lucide-react';
 import { apiPut } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import { usePreferences } from '../contexts/PreferencesContext';
 import type { User } from '../types';
 
 interface ProfileSectionProps {
@@ -11,6 +12,7 @@ interface ProfileSectionProps {
 
 export default function ProfileSection({ user, onUpdate }: ProfileSectionProps) {
   const { logout } = useAuth();
+  const { language, t } = usePreferences();
   const [username, setUsername] = useState(user.username);
   const [profileUrl, setProfileUrl] = useState(user.profile_picture_url || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,7 +82,7 @@ export default function ProfileSection({ user, onUpdate }: ProfileSectionProps) 
           <h3>{user.username}</h3>
           <p>{user.email}</p>
           <p style={{ fontSize: '0.8rem', color: 'var(--gray-400)', marginTop: 4 }}>
-            Bergabung {new Date(user.created_at).toLocaleDateString('id-ID', {
+            {t('joined_label')} {new Date(user.created_at).toLocaleDateString(language === 'en' ? 'en-US' : 'id-ID', {
               day: 'numeric',
               month: 'long',
               year: 'numeric',

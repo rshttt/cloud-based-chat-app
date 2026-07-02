@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Search, MessageSquarePlus, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
+import { usePreferences } from '../contexts/PreferencesContext';
 import type { Conversation, User } from '../types';
 import ConversationItem from './ConversationItem';
 
@@ -15,6 +16,10 @@ interface SidebarProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onDeleteConversation: (convId: string) => void;
+  onArchiveConversation: (convId: string) => void;
+  archivedConversationIds: Record<string, boolean>;
+  sidebarTab: 'active' | 'archived';
+  onTabChange: (tab: 'active' | 'archived') => void;
 }
 
 export default function Sidebar({
@@ -29,8 +34,13 @@ export default function Sidebar({
   isCollapsed,
   onToggleCollapse,
   onDeleteConversation,
+  onArchiveConversation,
+  archivedConversationIds,
+  sidebarTab,
+  onTabChange,
 }: SidebarProps) {
   const navigate = useNavigate();
+  const { t } = usePreferences();
 
   const getInitials = (name: string) => {
     return name
@@ -66,7 +76,7 @@ export default function Sidebar({
               <button
                 className="sidebar-btn"
                 onClick={onNewChat}
-                title="Chat Baru"
+                title={t('new_chat')}
                 id="btn-new-chat"
               >
                 <MessageSquarePlus size={20} />
@@ -74,7 +84,7 @@ export default function Sidebar({
               <button
                 className="sidebar-btn"
                 onClick={() => navigate('/settings')}
-                title="Pengaturan"
+                title={t('settings')}
                 id="btn-settings"
               >
                 <Settings size={20} />
@@ -98,12 +108,51 @@ export default function Sidebar({
             <input
               className="search-input"
               type="text"
-              placeholder="Cari percakapan..."
+              placeholder={t('search_placeholder')}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               id="search-conversations"
             />
           </div>
+        </div>
+      )}
+
+      {!isCollapsed && (
+        <div className="sidebar-tabs" style={{ display: 'flex', gap: '8px', padding: '0 16px 12px 16px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+          <button
+            onClick={() => onTabChange('active')}
+            style={{
+              flex: 1,
+              padding: '8px',
+              borderRadius: '8px',
+              border: 'none',
+              background: sidebarTab === 'active' ? 'var(--orange, #ff6d1f)' : 'transparent',
+              color: sidebarTab === 'active' ? '#ffffff' : 'var(--text-secondary, #616161)',
+              fontWeight: '600',
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+          >
+            {t('active_tab')}
+          </button>
+          <button
+            onClick={() => onTabChange('archived')}
+            style={{
+              flex: 1,
+              padding: '8px',
+              borderRadius: '8px',
+              border: 'none',
+              background: sidebarTab === 'archived' ? 'var(--orange, #ff6d1f)' : 'transparent',
+              color: sidebarTab === 'archived' ? '#ffffff' : 'var(--text-secondary, #616161)',
+              fontWeight: '600',
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+          >
+            {t('archived_tab')}
+          </button>
         </div>
       )}
 
@@ -118,8 +167,10 @@ export default function Sidebar({
             {!isCollapsed && (
               <p>
                 {searchQuery
-                  ? 'Tidak ada percakapan ditemukan'
-                  : 'Belum ada percakapan. Mulai chat baru!'}
+                  ? t('no_search_results')
+                  : sidebarTab === 'archived'
+                  ? t('no_archived')
+                  : t('no_conversations')}
               </p>
             )}
           </div>
@@ -132,6 +183,8 @@ export default function Sidebar({
               currentUserId={user?.user_id || ''}
               onClick={() => onSelectConversation(conv)}
               onDelete={() => onDeleteConversation(conv.conversation_id)}
+              onArchive={() => onArchiveConversation(conv.conversation_id)}
+              isArchived={!!archivedConversationIds[conv.conversation_id]}
             />
           ))
         )}

@@ -103,8 +103,8 @@ export default function AuthPage() {
         </div>
         
         <div className="illustration-text">
-          <h2>Chat App</h2>
-          <p>Platform komunikasi awan instan yang cepat, andal, dan aman untuk mengelola chat dan tugas kelompok Anda.</p>
+          <h2>CChat</h2>
+          <p>Hubungkan tim Anda secara instan dengan CChat, platform komunikasi awan yang cepat, aman, dan andal.</p>
         </div>
       </div>
     </div>

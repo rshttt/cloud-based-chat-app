@@ -1,5 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
 /* ===== Auth Page Split Layout ===== */
 .auth-page {
+  font-family: 'Outfit', sans-serif !important;
   height: 100vh;
   height: 100dvh;
   height: -webkit-fill-available;
@@ -12,11 +15,18 @@
   position: relative;
 }
 
+.auth-page input,
+.auth-page button,
+.auth-page select,
+.auth-page textarea {
+  font-family: 'Outfit', sans-serif !important;
+}
+
 .auth-container {
   width: 100%;
   height: 100%;
   position: relative;
-  background: #FFFFFF;
+  background: var(--bg-card);
   overflow: hidden;
 }
 
@@ -35,7 +45,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #FFFFFF;
+  background: var(--bg-card);
   padding-top: 160px;
   flex-shrink: 0;
   overflow-y: auto;
@@ -95,13 +105,13 @@
 .auth-header h1 {
   font-size: 1.85rem;
   font-weight: 800;
-  color: var(--dark);
+  color: var(--text-primary);
   margin-bottom: 6px;
   letter-spacing: -0.02em;
 }
 
 .auth-header p {
-  color: var(--gray-600);
+  color: var(--text-secondary);
   font-size: 0.9rem;
 }
 
@@ -146,7 +156,7 @@
 .form-group label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--gray-700);
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -174,22 +184,22 @@
 .form-input {
   width: 100%;
   padding: 14px 44px 14px 46px; /* 44px padding right for password eye toggle */
-  background: var(--gray-50);
-  border: 1px solid var(--gray-200);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
-  color: var(--dark);
+  color: var(--text-primary);
   font-size: 0.95rem;
   transition: all var(--transition-fast);
   outline: none;
 }
 
 .form-input::placeholder {
-  color: var(--gray-400);
+  color: var(--text-light);
 }
 
 .form-input:focus {
   border-color: var(--orange);
-  background: #FFFFFF;
+  background: var(--bg-card);
   box-shadow: 0 0 0 3px rgba(255, 109, 31, 0.15);
 }
 
@@ -260,7 +270,7 @@
 .auth-toggle {
   text-align: center;
   margin-top: var(--space-lg);
-  color: var(--gray-600);
+  color: var(--text-secondary);
   font-size: 0.875rem;
 }
 

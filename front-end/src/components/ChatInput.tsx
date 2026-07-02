@@ -105,7 +105,8 @@ export default function ChatInput({ onSend }: ChatInputProps) {
                   borderRadius: 'var(--radius-md)',
                   outline: 'none',
                   fontSize: '0.9rem',
-                  color: 'var(--dark)',
+                  color: 'var(--text-primary)',
+                  background: 'var(--bg-secondary)',
                   marginBottom: '16px'
                 }}
                 autoFocus
@@ -133,7 +134,7 @@ export default function ChatInput({ onSend }: ChatInputProps) {
                 </div>
               )}
             </div>
-            <div className="modal-footer" style={{ padding: '12px 20px', background: 'var(--cream-light)', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <div className="modal-footer" style={{ padding: '12px 20px', background: 'var(--bg-secondary)', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button
                 className="modal-btn secondary"
                 onClick={() => { setShowImageModal(false); setImageUrl(''); }}

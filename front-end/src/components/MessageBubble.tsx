@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, CheckCheck, Pencil, Trash2, X } from 'lucide-react';
 import type { Message } from '../types';
+import { usePreferences, translateSystemMessage } from '../contexts/PreferencesContext';
 
 interface MessageBubbleProps {
   message: Message;
@@ -17,12 +18,14 @@ export default function MessageBubble({
   onEditMessage,
   onDeleteMessage,
 }: MessageBubbleProps) {
+  const { language, t } = usePreferences();
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(message.content);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const formatTime = (dateStr: string) => {
-    return new Date(dateStr).toLocaleTimeString('id-ID', {
+    const locale = language === 'en' ? 'en-US' : 'id-ID';
+    return new Date(dateStr).toLocaleTimeString(locale, {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -134,7 +137,7 @@ export default function MessageBubble({
   if (message.type === 'system') {
     return (
       <div className="system-message">
-        <span>{message.content}</span>
+        <span>{translateSystemMessage(message.content, language)}</span>
       </div>
     );
   }
@@ -155,7 +158,7 @@ export default function MessageBubble({
             <button
               className="msg-edit-btn save"
               onClick={handleEdit}
-              title="Simpan"
+              title={t('btn_save')}
             >
               <Check size={14} />
             </button>
@@ -165,7 +168,7 @@ export default function MessageBubble({
                 setIsEditing(false);
                 setEditContent(message.content);
               }}
-              title="Batal"
+              title={t('btn_cancel')}
             >
               <X size={14} />
             </button>
@@ -179,7 +182,7 @@ export default function MessageBubble({
         <div className="msg-content">
           <img
             src={message.content}
-            alt="Gambar"
+            alt={t('media_photo')}
             loading="lazy"
             onClick={() => window.open(message.content, '_blank')}
           />
@@ -195,8 +198,9 @@ export default function MessageBubble({
 
     if (message.is_read) {
       // Read — blue double check
+      const readLocale = language === 'en' ? 'en-US' : 'id-ID';
       return (
-        <span className="msg-status read" title={`Dibaca${message.read_at ? ' • ' + new Date(message.read_at).toLocaleString('id-ID') : ''}`}>
+        <span className="msg-status read" title={`${t('read_label')}${message.read_at ? ' • ' + new Date(message.read_at).toLocaleString(readLocale) : ''}`}>
           <CheckCheck size={14} />
         </span>
       );
@@ -204,7 +208,7 @@ export default function MessageBubble({
 
     // Sent but not read — single gray check
     return (
-      <span className="msg-status sent" title="Terkirim">
+      <span className="msg-status sent" title={t('sent_label')}>
         <Check size={14} />
       </span>
     );
@@ -234,7 +238,7 @@ export default function MessageBubble({
                 setEditContent(message.content);
                 setIsEditing(true);
               }}
-              title="Edit pesan"
+              title={t('edit_message')}
             >
               <Pencil size={14} />
             </button>
@@ -242,7 +246,7 @@ export default function MessageBubble({
           <button
             className="msg-delete-btn"
             onClick={() => setShowDeleteConfirm(true)}
-            title="Hapus pesan"
+            title={t('delete_message')}
           >
             <Trash2 size={14} />
           </button>
@@ -252,7 +256,7 @@ export default function MessageBubble({
       {/* Delete confirmation popup */}
       {showDeleteConfirm && (
         <div className="msg-delete-confirm">
-          <p>Hapus pesan ini?</p>
+          <p>{t('delete_message_confirm')}</p>
           <div className="msg-delete-confirm-actions">
             <button
               className="msg-delete-confirm-btn yes"
@@ -261,13 +265,13 @@ export default function MessageBubble({
                 setShowDeleteConfirm(false);
               }}
             >
-              Hapus
+              {t('btn_delete')}
             </button>
             <button
               className="msg-delete-confirm-btn no"
               onClick={() => setShowDeleteConfirm(false)}
             >
-              Batal
+              {t('btn_cancel')}
             </button>
           </div>
         </div>
@@ -297,7 +301,7 @@ export default function MessageBubble({
               alignSelf: isSent ? 'flex-end' : 'flex-start'
             }}
           >
-            edited
+            {t('edited_label')}
           </span>
         )}
       </div>

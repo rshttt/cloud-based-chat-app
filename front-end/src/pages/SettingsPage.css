@@ -47,7 +47,7 @@
 .settings-sidebar-header h1 {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--cream);
+  color: var(--text-sidebar);
 }
 
 .settings-nav {
@@ -72,7 +72,7 @@
 
 .settings-nav-item:hover {
   background: rgba(255, 255, 255, 0.04);
-  color: var(--cream);
+  color: var(--text-sidebar);
 }
 
 .settings-nav-item.active {
@@ -133,7 +133,7 @@
   gap: var(--space-xl);
   margin-bottom: var(--space-xl);
   padding: var(--space-lg);
-  background: #fff;
+  background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-light);
 }
@@ -199,7 +199,7 @@
 
 /* Settings Form */
 .settings-form {
-  background: #fff;
+  background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-light);
   padding: var(--space-lg);
@@ -227,8 +227,8 @@
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
   font-size: 0.9rem;
-  color: var(--dark);
-  background: var(--cream-light);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
   outline: none;
   transition: all var(--transition-fast);
 }
@@ -309,7 +309,7 @@
 
 /* Danger Zone */
 .danger-zone {
-  background: #fff;
+  background: var(--bg-card);
   border-radius: var(--radius-lg);
   border: 1px solid rgba(239, 83, 80, 0.2);
   padding: var(--space-lg);
