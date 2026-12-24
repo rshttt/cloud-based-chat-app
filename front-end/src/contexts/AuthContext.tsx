@@ -9,9 +9,21 @@ interface AuthContextType {
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<{ success: boolean; message: string }>;
   register: (payload: RegisterPayload) => Promise<{ success: boolean; message: string }>;
+  bypassLogin: () => void;
   logout: () => Promise<void>;
   updateUser: (user: User) => void;
 }
+
+const PREVIEW_USER: User = {
+  user_id: 'preview-user',
+  username: 'Preview User',
+  email: 'preview@cchat.local',
+  profile_picture_url: null,
+  last_seen: null,
+  status: 'online',
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+};
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -71,7 +83,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const bypassLogin = () => {
+    if (!import.meta.env.DEV) return;
+    setUser(PREVIEW_USER);
+    setIsLoading(false);
+  };
+
   const logout = async () => {
+    if (user?.user_id === 'preview-user') {
+      setUser(null);
+      return;
+    }
     try {
       // Set status ke offline sebelum logout agar DB ter-update
       const token = sessionStorage.getItem('auth_token');
@@ -104,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Track page visibility to update online/offline status
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.user_id === 'preview-user' || !sessionStorage.getItem('auth_token')) return;
 
     const getCount = (key: string): number => {
       const val = localStorage.getItem(key);
@@ -198,6 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         login,
         register,
+        bypassLogin,
         logout,
         updateUser,
       }}

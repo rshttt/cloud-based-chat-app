@@ -11,7 +11,12 @@ export default function AuthPage() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
-  const { login, register } = useAuth();
+  const { login, register, bypassLogin } = useAuth();
+
+  const handleBypassLogin = () => {
+    bypassLogin();
+    navigate('/chat');
+  };
 
   const handleLogin = async (email: string, password: string) => {
     setError('');
@@ -162,6 +167,27 @@ export default function AuthPage() {
                   </span>
                 )}
               </div>
+
+              {import.meta.env.DEV && (
+                <button
+                  type="button"
+                  onClick={handleBypassLogin}
+                  style={{
+                    width: '100%',
+                    marginTop: '12px',
+                    padding: '10px 16px',
+                    borderRadius: '10px',
+                    border: '1px dashed var(--gray-300, #d1d5db)',
+                    background: 'transparent',
+                    color: 'var(--gray-500, #6b7280)',
+                    fontSize: '0.85rem',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Preview tanpa Login (Dev)
+                </button>
+              )}
             </div>
           </div>
 
